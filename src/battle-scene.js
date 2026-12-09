@@ -1,0 +1,284 @@
+import {
+  assemblyPatterns,
+  featureCategory,
+  layerLegend,
+  routeStyles,
+} from "./layers.js";
+import { RouteAnimation } from "./route-animation.js";
+const C = Cesium;
+const css = C.Color.fromCssColorString;
+const coordinates3D = (coordinates) =>
+  coordinates.map(([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat));
+function polygonHierarchy(rings) {
+  return new C.PolygonHierarchy(
+    coordinates3D(rings[0]),
+    rings.slice(1).map((hole) => new C.PolygonHierarchy(coordinates3D(hole))),
+  );
+}
+function label(text, color, offset = 0) {
+  return {
+    text,
+    font: "bold 13px Microsoft YaHei, sans-serif",
+    fillColor: css(color),
+    outlineColor: css("#1b2925"),
+    outlineWidth: 3,
+    style: C.LabelStyle.FILL_AND_OUTLINE,
+    horizontalOrigin: C.HorizontalOrigin.LEFT,
+    pixelOffset: new C.Cartesian2(offset, -4),
+    disableDepthTestDistance: Infinity,
+  };
+}
+export class BattleScene {
+  constructor(viewer, terrain, icons, river) {
+    this.viewer = viewer;
+    this.elevation = terrain.elevation;
+    this.animation = new RouteAnimation(viewer, terrain.elevation, icons);
+    this.layers = new Map();
+    this.features = [];
+    this.labelEntries = [];
+    this.selection = [];
+    this.tilted = false;
+    for (const [name] of layerLegend) {
+      const source = new C.CustomDataSource(name);
+      viewer.dataSources.add(source);
+      this.layers.set(name, source);
+    }
+    this.featureForEntity = new WeakMap();
+    for (const feature of river.features)
+      if (feature.geometry) this.addShape(feature, "赤水河");
+    this.labelsDirty = true;
+    viewer.camera.percentageChanged = 0.005;
+    viewer.camera.changed.addEventListener(() => {
+      this.labelsDirty = true;
+    });
+    viewer.scene.postRender.addEventListener(() => {
+      if (this.labelsDirty) this.positionLabels();
+    });
+  }
+  position(coordinate, height = 20) {
+    const [lon, lat] = coordinate;
+    return C.Cartesian3.fromDegrees(
+      lon,
+      lat,
+      this.elevation(lon, lat) + height,
+    );
+  }
+  addEntity(category, feature, graphics) {
+    const entity = this.layers
+      .get(category)
+      .entities.add({
+        name: feature.properties?.name || category,
+        ...graphics,
+      });
+    this.featureForEntity.set(entity, feature);
+    return entity;
+  }
+  addShape(feature, category = featureCategory(feature)) {
+    if (!this.layers.has(category)) return;
+    const { type, coordinates } = feature.geometry;
+    const attributes = feature.properties || {};
+    if (type === "Point") {
+      const special = category === "歼灭地区";
+      const icon = special
+        ? "歼灭.png"
+        : attributes.type === "渡口"
+          ? "渡口.png"
+          : attributes.type === "山口、关隘"
+            ? "关隘.png"
+            : null;
+      const position = this.position(coordinates);
+      const graphics = icon
+        ? {
+            billboard: {
+              image: "assets/" + icon,
+              width: special ? 23 : 19,
+              height: special ? 23 : 19,
+              disableDepthTestDistance: Infinity,
+            },
+          }
+        : {
+            point: {
+              pixelSize: 6,
+              color: css("#ffefcb"),
+              outlineColor: css("#5d4c36"),
+              outlineWidth: 1,
+              disableDepthTestDistance: Infinity,
+            },
+          };
+      const entity = this.addEntity(category, feature, {
+        ...graphics,
+        position,
+        label: label(
+          attributes.name || "",
+          icon ? "#d5f2fc" : "#fff4d7",
+          icon ? 11 : 5,
+        ),
+      });
+      this.labelEntries.push({
+        entity,
+        position,
+        category,
+        text: attributes.name || "",
+        priority: icon ? 0 : 1,
+      });
+    } else if (type.endsWith("LineString")) {
+      const style = routeStyles[category] || { color: "#71c6d8" };
+      const isDefence = category.includes("防御");
+      const dashed = isDefence || style.dash;
+      const material = dashed
+        ? new C.PolylineDashMaterialProperty({
+            color: css(style.color),
+            dashLength: isDefence ? 8 : 14,
+          })
+        : css(style.color);
+      for (const line of type === "LineString" ? [coordinates] : coordinates) {
+        if (line.length < 2) continue;
+        const entity = this.addEntity(category, feature, {
+          polyline: {
+            positions: coordinates3D(line),
+            material,
+            width: isDefence ? 4 : 2.6,
+            clampToGround: true,
+            zIndex: category === "赤水河" ? 1 : 4,
+          },
+        });
+        if (style.arrow) {
+          this.animation.add(line, category, style, entity);
+          if (attributes.name) {
+            const position = this.position(
+              line[Math.floor((line.length - 1) / 2)],
+            );
+            const nameEntity = this.addEntity(category, feature, {
+              position,
+              label: label(attributes.name, style.color, 3),
+            });
+            this.labelEntries.push({
+              entity: nameEntity,
+              position,
+              category,
+              text: attributes.name,
+              priority: 2,
+            });
+          }
+        }
+      }
+    } else if (type.endsWith("Polygon")) {
+      const texture = assemblyPatterns[category];
+      const material = texture
+        ? new C.ImageMaterialProperty({
+            image: "assets/" + texture + ".png",
+            repeat: new C.Cartesian2(4, 4),
+            transparent: true,
+          })
+        : css("#649ba5").withAlpha(0.79);
+      for (const polygon of type === "Polygon" ? [coordinates] : coordinates) {
+        if (!polygon[0]?.length) continue;
+        this.addEntity(category, feature, {
+          polygon: {
+            hierarchy: polygonHierarchy(polygon),
+            material,
+            zIndex: category === "赤水河" ? 0 : 2,
+          },
+        });
+        if (texture)
+          this.addEntity(category, feature, {
+            polyline: {
+              positions: coordinates3D(polygon[0]),
+              clampToGround: true,
+              width: 1.3,
+              material: css(category.startsWith("红") ? "#ec886d" : "#95bae3"),
+              zIndex: 3,
+            },
+          });
+      }
+    }
+  }
+  setStage(features) {
+    this.highlight(null);
+    this.animation.clear();
+    for (const [name, source] of this.layers)
+      if (name !== "赤水河") source.entities.removeAll();
+    this.labelEntries = [];
+    this.features = features;
+    for (const feature of features) this.addShape(feature);
+    for (const [category, group] of this.animation.groups)
+      group.show = this.layers.get(category).show;
+    this.labelEntries.sort((a, b) => a.priority - b.priority);
+    this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+  toggle(category, visible) {
+    this.layers.get(category).show = visible;
+    const arrows = this.animation.groups.get(category);
+    if (arrows) arrows.show = visible;
+    this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+  positionLabels() {
+    this.labelsDirty = false;
+    const boxes = [];
+    let changed = false;
+    const { scene } = this.viewer;
+    for (const { entity, category, position, text } of this.labelEntries) {
+      const screen = scene.cartesianToCanvasCoordinates(position);
+      let show = false;
+      if (
+        screen &&
+        this.layers.get(category).show &&
+        screen.x >= 0 &&
+        screen.y >= 0 &&
+        screen.x < scene.canvas.clientWidth &&
+        screen.y < scene.canvas.clientHeight
+      ) {
+        const box = {
+          left: screen.x + 4,
+          right: screen.x + 4 + text.length * 13,
+          top: screen.y - 14,
+          bottom: screen.y + 2,
+        };
+        show =
+          this.featureForEntity.get(entity) === this.selected ||
+          !boxes.some(
+            (other) =>
+              box.left < other.right &&
+              other.left < box.right &&
+              box.top < other.bottom &&
+              other.top < box.bottom,
+          );
+        if (show) boxes.push(box);
+      }
+      if (entity.label.show?.getValue() !== show) {
+        entity.label.show = show;
+        changed = true;
+      }
+    }
+    if (changed) scene.requestRender();
+  }
+  highlight(feature) {
+    for (const restore of this.selection) restore();
+    this.selection = [];
+    this.selected = feature;
+    if (feature) {
+      for (const source of this.layers.values())
+        for (const entity of source.entities.values) {
+          if (this.featureForEntity.get(entity) !== feature) continue;
+          for (const [graphic, key, value] of [
+            [entity.polyline, "material", C.Color.GOLD],
+            [entity.polygon, "material", C.Color.GOLD.withAlpha(0.45)],
+            [entity.point, "pixelSize", 11],
+            [entity.billboard, "scale", 1.45],
+            [entity.label, "fillColor", C.Color.GOLD],
+          ]) {
+            if (!graphic) continue;
+            const old = graphic[key];
+            graphic[key] = value;
+            this.selection.push(() => {
+              graphic[key] = old;
+            });
+          }
+        }
+    }
+    this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+}

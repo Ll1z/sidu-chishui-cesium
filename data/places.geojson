@@ -1,0 +1,804 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "猴场",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.571814,
+          27.16272
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "遵义市",
+        "事件": null,
+        "说明": null,
+        "type": "地市",
+        "日期": "1935年1月7日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.027268,
+          27.725197
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "扎西",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": "1935年2月6日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.04507,
+          27.843853
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "苟坝",
+        "事件": null,
+        "说明": null,
+        "type": "村",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.550734,
+          27.640814
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "回龙场",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.70763,
+          27.391565
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "茶山关",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.933838,
+          27.332447
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "梯子岩",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.632598,
+          27.263442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "大塘",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.602141,
+          27.263442
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "江口",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.566925,
+          27.236792
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "鸭池河",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.175742,
+          26.792785
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "茅台",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.341138,
+          27.875571
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "二郎滩",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.262616,
+          28.098645
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "太平渡",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": "1935年1月29日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.027049,
+          28.148614
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "福泉市（平越）",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.516154,
+          26.689869
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "金沙县（打鼓新场）",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.216336,
+          27.462023
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "息烽县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.736732,
+          27.093985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "开阳县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.960925,
+          27.061472
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "清镇市",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.466788,
+          26.559466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "龙里县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.975217,
+          26.457096
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "贵阳市",
+        "事件": null,
+        "说明": null,
+        "type": "省会",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.624565,
+          26.650309
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "瓮安县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.466515,
+          27.081775
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "镇雄县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.871,
+          27.445
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "扎佐",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.721787,
+          26.857342
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "大方县（大定）",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.598685,
+          27.148184
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "黔西市",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.028572,
+          27.011963
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "威信县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": "1935年2月6日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.046223,
+          27.850084
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "仁怀市",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.397366,
+          27.795202
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "叙永县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": "1935年2月2日至6日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.44118,
+          28.15916
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "古蔺县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.80914,
+          28.04223
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "毕节市",
+        "事件": null,
+        "说明": null,
+        "type": "地市",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.28858,
+          27.287062
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "修文县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.588304,
+          26.84088
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "习水县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.193233,
+          28.336267
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "桐梓县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": "1935年1月20日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.821178,
+          28.136414
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "赤水市",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.694184,
+          28.594439
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "合江县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.82782,
+          28.81478
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "泸州市",
+        "事件": null,
+        "说明": null,
+        "type": "地市",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.43896,
+          28.8747
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "松坎镇",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": "1935年1月20日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.85715,
+          28.54111
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "青杠坡",
+        "事件": null,
+        "说明": null,
+        "type": "村",
+        "日期": "1935年1月28日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.240745,
+          28.332236
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "鸭溪镇",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.67109,
+          27.58228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "枫香坝",
+        "事件": null,
+        "说明": null,
+        "type": "村",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.532438,
+          27.608556
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "元厚镇(猿猴场)",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": "1935年1月29日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.936727,
+          28.367429
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "宜宾市",
+        "事件": null,
+        "说明": null,
+        "type": "地市",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          104.640451,
+          28.755907
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "江界河",
+        "事件": null,
+        "说明": null,
+        "type": "渡口",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.417123,
+          27.310546
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "湄潭县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          107.461038,
+          27.752237
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "纳雍县",
+        "事件": null,
+        "说明": null,
+        "type": "区县",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          105.382181,
+          26.779387
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "土城镇",
+        "事件": null,
+        "说明": null,
+        "type": "乡镇",
+        "日期": "1935年1月24日"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.004284,
+          28.266684
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "娄山关",
+        "事件": null,
+        "说明": null,
+        "type": "山口、关隘",
+        "日期": null
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          106.843797,
+          28.035134
+        ]
+      }
+    }
+  ]
+}

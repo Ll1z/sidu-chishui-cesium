@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 50 50">
+  <!-- Generator: Adobe Illustrator 30.7.0, SVG Export Plug-In . SVG Version: 2.1.4 Build 114)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: url(#_未命名的渐变_39);
+        stroke: url(#_未命名的渐变_2);
+        stroke-miterlimit: 10;
+      }
+    </style>
+    <linearGradient id="_未命名的渐变_39" data-name="未命名的渐变 39" x1="2.68" y1="26.22" x2="47.21" y2="26.22" gradientTransform="translate(0 50) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#253f75"/>
+      <stop offset="1" stop-color="#253f75" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_2" data-name="未命名的渐变 2" x1="1.7" y1="25.78" x2="47.71" y2="25.78" gradientTransform="translate(0 50) scale(1 -1)" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#fff"/>
+      <stop offset=".29" stop-color="#fff" stop-opacity=".98"/>
+      <stop offset=".39" stop-color="#fff" stop-opacity=".93"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".73"/>
+      <stop offset=".71" stop-color="#fff" stop-opacity=".58"/>
+      <stop offset=".81" stop-color="#fff" stop-opacity=".4"/>
+      <stop offset=".92" stop-color="#fff" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path class="st0" d="M28.2,19.48h2.75v8.41h-2.75v-8.41ZM22.71,11.87L2.68,23.95l20.03,11.76v-7.83h2.75v-8.41h-2.75v-7.61h0ZM39.19,27.89h2.75v-8.41h-2.75v8.41ZM44.68,19.48v8.41h2.53v-8.41h-2.53ZM33.69,27.89h2.75v-8.41h-2.75v8.41Z"/>
+</svg>

@@ -1,0 +1,24 @@
+export async function loadCampaign() {
+  async function readData(filename) {
+    const response = await fetch("data/" + filename);
+    if (!response.ok) throw new Error(filename + " HTTP " + response.status);
+    return response.json();
+  }
+  const manifest = await readData("campaign.json");
+  const [shared, river, ...collections] = await Promise.all(
+    [
+      manifest.shared,
+      manifest.river,
+      ...manifest.stages.map((stage) => stage.file),
+    ].map(readData),
+  );
+  return {
+    raster: manifest.raster,
+    shared,
+    river,
+    stages: manifest.stages.map((stage, index) => ({
+      ...stage,
+      collection: collections[index],
+    })),
+  };
+}

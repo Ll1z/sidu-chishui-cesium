@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_1" data-name="图层 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 50 50">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: url(#_未命名的渐变_204);
+        stroke: url(#_未命名的渐变_192);
+        stroke-miterlimit: 10;
+        stroke-width: 2px;
+      }
+    </style>
+    <linearGradient id="_未命名的渐变_204" data-name="未命名的渐变 204" x1="2.68" y1="23.79" x2="47.21" y2="23.79" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#e26140"/>
+      <stop offset=".3" stop-color="#e26140" stop-opacity=".98"/>
+      <stop offset=".41" stop-color="#e26140" stop-opacity=".92"/>
+      <stop offset=".52" stop-color="#e26140" stop-opacity=".83"/>
+      <stop offset=".63" stop-color="#e26140" stop-opacity=".7"/>
+      <stop offset=".74" stop-color="#e26140" stop-opacity=".53"/>
+      <stop offset=".85" stop-color="#e26140" stop-opacity=".32"/>
+      <stop offset=".96" stop-color="#e26140" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#e26140" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_192" data-name="未命名的渐变 192" x1=".72" y1="23.78" x2="48.21" y2="23.78" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#fff"/>
+      <stop offset=".29" stop-color="#fff" stop-opacity=".98"/>
+      <stop offset=".39" stop-color="#fff" stop-opacity=".93"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".85"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity=".73"/>
+      <stop offset=".71" stop-color="#fff" stop-opacity=".58"/>
+      <stop offset=".81" stop-color="#fff" stop-opacity=".4"/>
+      <stop offset=".92" stop-color="#fff" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <polygon class="cls-1" points="47.21 19.48 22.71 19.48 22.71 11.87 2.68 23.95 22.71 35.71 22.71 27.89 47.21 27.89 47.21 19.48"/>
+</svg>
