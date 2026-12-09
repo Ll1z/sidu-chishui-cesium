@@ -45,6 +45,32 @@ export async function createViewer(
   viewer.screenSpaceEventHandler.removeInputAction(
     C.ScreenSpaceEventType.LEFT_DOUBLE_CLICK,
   );
+
+  // 显式恢复 Cesium 默认相机操作，避免后续调整影响默认手感：
+  // 左键旋转、右键/滚轮缩放、中键倾斜、Ctrl+左/右键倾斜、Shift+左键环视。
+  const controller = scene.screenSpaceCameraController;
+  controller.rotateEventTypes = C.CameraEventType.LEFT_DRAG;
+  controller.zoomEventTypes = [
+    C.CameraEventType.RIGHT_DRAG,
+    C.CameraEventType.WHEEL,
+    C.CameraEventType.PINCH,
+  ];
+  controller.tiltEventTypes = [
+    C.CameraEventType.MIDDLE_DRAG,
+    C.CameraEventType.PINCH,
+    {
+      eventType: C.CameraEventType.LEFT_DRAG,
+      modifier: C.KeyboardEventModifier.CTRL,
+    },
+    {
+      eventType: C.CameraEventType.RIGHT_DRAG,
+      modifier: C.KeyboardEventModifier.CTRL,
+    },
+  ];
+  controller.lookEventTypes = {
+    eventType: C.CameraEventType.LEFT_DRAG,
+    modifier: C.KeyboardEventModifier.SHIFT,
+  };
   // Cesium 会扩展最底层的边缘像素。在区域影像下面放置一张纯色全球底图。
   const solid = document.createElement("canvas");
   solid.width = solid.height = 2;
