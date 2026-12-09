@@ -348,6 +348,10 @@ aside h3 {
 .legend label.off {
   opacity: 0.53;
 }
+.legend-sep {
+  border-top: 1px solid var(--line);
+  margin: 5px 0;
+}
 #picked {
   background: #eaece0;
   border-left: 2px solid #6c8163;

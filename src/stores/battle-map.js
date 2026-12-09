@@ -28,12 +28,15 @@ const state = shallowReactive({
   northRotation: 0,
   error: "",
   layerVisibility: {},
+  basemapAvailable: false,
+  basemap: { imagery: true, labels: true, boundaries: true },
 });
 
 let campaign = null;
 let assetsPromise = null;
 let initPromise = null;
 let cleanups = [];
+let basemapLayers = null;
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
 
@@ -51,6 +54,17 @@ const layers = computed(() =>
     visible: state.layerVisibility[name] !== false,
   })),
 );
+
+const basemapItems = computed(() => {
+  if (!state.basemapAvailable || !basemapLayers) return [];
+  return [
+    { id: "imagery", name: "天地图影像", chip: "卫" },
+    { id: "labels", name: "行政区划标注", chip: "界" },
+    { id: "boundaries", name: "省级界线", chip: "线" },
+  ]
+    .filter((item) => Boolean(basemapLayers[item.id]))
+    .map((item) => ({ ...item, visible: state.basemap[item.id] }));
+});
 
 const selectedInfo = computed(() => {
   const feature = state.selected;
@@ -147,7 +161,14 @@ async function doInit(container) {
     layerLegend.map(([name]) => [name, true]),
   );
 
-  const viewer = await createViewer(container, campaign.raster, assets.terrain);
+  const created = await createViewer(
+    container,
+    campaign.raster,
+    assets.terrain,
+    campaign.tianditu,
+  );
+  const viewer = created.viewer;
+  basemapLayers = created.basemap;
   const battle = new BattleScene(
     viewer,
     assets.terrain,
@@ -156,11 +177,27 @@ async function doInit(container) {
   );
   state.viewer = viewer;
   state.battle = battle;
+  state.basemapAvailable = Boolean(
+    basemapLayers.imagery ||
+      basemapLayers.labels ||
+      basemapLayers.boundaries,
+  );
+  state.basemap = {
+    imagery: Boolean(basemapLayers.imagery),
+    labels: Boolean(basemapLayers.labels),
+    boundaries: Boolean(basemapLayers.boundaries),
+  };
   wire(viewer, battle);
   state.ready = true;
 
   // 保留宿主平台可调用的场景和选章入口。
-  window.chishuiScene = { viewer, battle, loadStage, state };
+  window.chishuiScene = {
+    viewer,
+    battle,
+    loadStage,
+    state,
+    basemap: basemapLayers,
+  };
 }
 
 function init(container) {
@@ -255,6 +292,13 @@ function toggleLayer(category, visible) {
   state.viewer.scene.requestRender();
 }
 
+function toggleBasemap(id, visible) {
+  const layer = basemapLayers?.[id];
+  if (layer) layer.show = visible;
+  state.basemap = { ...state.basemap, [id]: visible };
+  state.viewer?.scene.requestRender();
+}
+
 function setMotion(value) {
   state.motion = value;
   if (!state.battle) return;
@@ -314,6 +358,8 @@ function destroy() {
   state.entered = false;
   state.selected = null;
   state.panelOpen = false;
+  basemapLayers = null;
+  state.basemapAvailable = false;
   delete window.chishuiScene;
 }
 
@@ -323,6 +369,7 @@ export function useBattleMap() {
     activeStage,
     summaryParts,
     layers,
+    basemapItems,
     selectedInfo,
     rangeText,
     stepText,
@@ -334,6 +381,7 @@ export function useBattleMap() {
     loadStage,
     selectFeature,
     toggleLayer,
+    toggleBasemap,
     setMotion,
     toggleTilt,
     resetView,

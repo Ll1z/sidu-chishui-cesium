@@ -7,11 +7,13 @@ const {
   activeStage,
   summaryParts,
   layers,
+  basemapItems,
   selectedInfo,
   rangeText,
   stepText,
   setMotion,
   toggleLayer,
+  toggleBasemap,
   selectFeature,
 } = useBattleMap();
 </script>
@@ -61,6 +63,20 @@ const {
     <section class="legend">
       <h3>地图图层</h3>
       <div id="legend">
+        <label
+          v-for="layer in basemapItems"
+          :key="'basemap-' + layer.id"
+          :class="{ off: !layer.visible }"
+        >
+          <span class="chip">{{ layer.chip }}</span>
+          {{ layer.name }}
+          <input
+            type="checkbox"
+            :checked="layer.visible"
+            @change="toggleBasemap(layer.id, $event.target.checked)"
+          />
+        </label>
+        <div v-if="basemapItems.length" class="legend-sep"></div>
         <label
           v-for="layer in layers"
           :key="layer.name"

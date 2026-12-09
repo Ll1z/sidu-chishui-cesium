@@ -1,6 +1,6 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
-「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势。CesiumJS、影像、地形和专题数据全部本地化，运行时不依赖外网、Cesium ion 密钥或后端接口；Node.js 只用于开发与构建。
+「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势。CesiumJS、本地专题影像与地形数据随工程分发；全球影像、行政区划标注和省级界线通过天地图在线服务加载，需要网络和有效 token。Node.js 只用于开发与构建。
 
 > 原「原生 JavaScript + 直接加载 vendor/Cesium」版本保存在 Git 初始提交中，可随时检出对照。
 
@@ -11,6 +11,7 @@
 | 视图 | Vue 3.5（`<script setup>` 组合式 API） |
 | 构建 | Vite 7 |
 | 三维引擎 | CesiumJS 1.130.1（未压缩 UMD，`public/vendor/Cesium`） |
+| 全球底图 | 天地图 WMTS（`img` / `cva` / `ibo`，运行时联网） |
 | 状态 | 模块级 `shallowReactive` store（`src/stores/battle-map.js`），未引入 Pinia |
 | 路由 | 无。单页专题，封面/主界面用 `v-if` 切换 |
 | 样式 | 原生 CSS（`src/styles/main.css`），未引入 UI 框架 |
@@ -28,7 +29,40 @@ npm run preview   # 预览 dist，http://127.0.0.1:4173/
 
 Windows 下也可以双击 `启动演示.cmd`：它用 Python 3 启动 `preview.py`，服务 `dist/` 目录，不依赖 Node.js。首次使用需先 `npm install && npm run build`。
 
-运行时不需要 npm、构建工具、外网底图或 Cesium ion 密钥；部署时只复制 `dist/`。
+构建产物不需要 npm 或构建工具；本地专题影像、地形和 GeoJSON 可离线使用，天地图全球底图与标注需要联网。部署时只复制 `dist/`。
+
+## 全球底图与行政区划标注
+
+三维地球的影像图层自下而上为：
+
+1. 纯色全球底图（避免 Cesium 边缘拉伸）
+2. 天地图全球影像 `img_w`（WMTS）
+3. 本地长征专题影像（`区域影像.jpg`、`战区影像.jpg`）
+4. 天地图省级以上境界 `ibo_w`
+5. 天地图行政区划注记 `cva_w`
+
+配置位于 `public/data/campaign.json` 的 `tianditu` 节点，当前 token 已写入：
+
+```json
+"tianditu": {
+  "token": "<天地图 token>",
+  "imageryLayer": "img",
+  "labelLayer": "cva",
+  "boundaryLayer": "ibo",
+  "minimumLevel": 1,
+  "maximumLevel": 18
+}
+```
+
+更换 token 或图层只需要改这里：开发模式刷新即可，部署版需要重新 `npm run build`。侧栏“地图图层”顶部提供三个开关：
+
+- **天地图影像**：全球卫星影像
+- **行政区划标注**：天地图矢量中文注记（行政区划、地名，高缩放级别也会带道路编号等）
+- **省级界线**：省级以上行政境界线
+
+如果觉得天地图注记与专题地名重复，可关闭“行政区划标注”。内网无外网时，这三个图层会加载失败，但本地战役影像、地形和专题要素仍正常显示。
+
+注意：三个图层依赖 `t0..t7.tianditu.gov.cn`，token 会随 `dist/data/campaign.json` 一起发布，请按天地图控制台的域名、配额和服务条款使用。
 
 ## 目录结构
 
@@ -52,6 +86,7 @@ src/
     data.js                读取 campaign.json 与各阶段 GeoJSON
     terrain.js             本地 Int16 高程栅格 + CustomHeightmapTerrainProvider
     viewer.js              Viewer 配置、影像、相机取景
+    tianditu.js            天地图 WMTS 全球影像、行政区划注记、省级界线
     battle-scene.js        GeoJSON → Cesium Entity，12 类图层
     route-animation.js     行军箭头动画
     layers.js              图层分类、配色、图例
@@ -73,7 +108,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 1. **Cesium 先于 Vue**：`src/main.js` 先调用 `loadCesium()`（`src/cesium/loader.js`）注入 `Widgets/widgets.css` 与 `Cesium.js`，成功后再动态 `import('./App.vue')`。这样所有 `src/cesium/*` 模块在求值时都能拿到 `window.Cesium`，同时 Cesium 不进入 Vite 的模块图，Workers/Assets 仍按 `CESIUM_BASE_URL` 从 `public/vendor/Cesium/` 原样加载。
 2. **状态与引擎分离**：`battle-map.js` 用 `shallowReactive` 保存 `viewer`、`battle`、阶段索引、图层可见性、选中要素等；Cesium 原生对象只放在顶层，避免被 Vue 深度代理。组件只读 `state` 并调用 `enter / goStage / toggleLayer / ...` 等动作。
 3. **资源路径**：`assetUrl()` 以 `document.baseURI` 为基准；`vite.config.js` 的 `base: './'` 与 `build.assetsDir: 'static'` 保证构建产物可放在任意子目录，且不与 `public/assets` 重名。
-4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, state }`，方便在控制台检查或由宿主平台调用。
+4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, state, basemap }`，方便在控制台检查或由宿主平台调用；`basemap` 中包含天地图影像、注记和界线图层对象。
 
 ## 从原生版迁移的对应关系
 
@@ -97,7 +132,8 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 | 修改目标 | 文件 |
 | --- | --- |
 | 初始选章、封面、整体交互 | `src/App.vue`、`src/stores/battle-map.js` |
-| 阶段标题、日期、简介、影像范围 | `public/data/campaign.json` |
+| 阶段标题、日期、简介、影像范围、天地图配置 | `public/data/campaign.json` |
+| 全球底图、行政区划注记、省级界线 | `src/cesium/tianditu.js`、`public/data/campaign.json` |
 | 行军路线、地名、河流 | `public/data/stage-1.geojson` 至 `stage-4.geojson`、`places.geojson`、`river.geojson` |
 | 箭头速度、间隔、大小 | `src/cesium/route-animation.js` 顶部的 `movement` |
 | 路线/图例颜色和分类 | `src/cesium/layers.js` |
@@ -114,7 +150,8 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 - **要素**：6 个 GeoJSON 共 539 个 Feature；阶段数据由 ArcGIS 导出，坐标系 `EPSG:4490`，坐标顺序为经度、纬度。
 - **地形**：1 个 2000×1540 的区域网格 + 6 个 300×260 的渡口/关隘局部网格（土城、元厚、太平、二郎、茅台、娄山关）。
 - **专题图层**：12 类——红军/国民党军的行动、进攻、撤退、防御、集结，加歼灭地区、渡口与关隘、地名、赤水河。
-- **影像**：本地 `区域影像.jpg`、`战区影像.jpg`，按 `campaign.json` 中的经纬度范围贴到三维地球；影像来自天地图长征专题。
+- **全球底图与标注**：天地图 WMTS 的 `img_w`（全球影像）、`cva_w`（矢量中文注记，含行政区划和地名）、`ibo_w`（省级以上境界线）；token 与图层名在 `campaign.json` 的 `tianditu` 节点，需要外网。
+- **本地影像**：`区域影像.jpg`、`战区影像.jpg`，按 `campaign.json` 中的经纬度范围贴到三维地球，覆盖战役区域且可离线使用；影像来自天地图长征专题。
 - **高程**：来自既有演示的 Mapzen Terrain Tiles 栅格。
 
 ## 部署
@@ -124,6 +161,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 3. 确保以下扩展名可访问：`.js`（`text/javascript`）、`.css`、`.json`、`.geojson`（`application/geo+json`）、`.wasm`（`application/wasm`）、`.bin`（`application/octet-stream`）及图片。
 4. 不要只复制 `index.html`：`static/`、`data/`、`assets/`、`terrain/`、`vendor/` 必须一起部署，并保持相对位置。
 5. 页面通过 `index.html` 或带尾斜杠的目录地址访问（例如 `.../chishui/`），以兼容 `base: './'` 的相对路径。
+6. 浏览器需要能访问 `t0..t7.tianditu.gov.cn` 才能显示天地图全球底图与标注；内网无外网时可在 `campaign.json` 中清空 token（只显示本地专题影像），或保留配置并关闭侧栏三个底图开关。
 
 本地验证构建产物：
 
@@ -135,7 +173,7 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 ## 嵌入已有球平台
 
-`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
+`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage`、`basemap` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
 
 注意：`src/cesium/*` 依赖全局 `Cesium`。接入宿主时，确保在模块求值前已经加载 CesiumJS，或把 `const C = window.Cesium` 改为宿主注入。
 
@@ -148,4 +186,4 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 ## 许可与来源
 
-CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。影像与专题数据来自天地图长征专题，高程来自 Mapzen Terrain Tiles，使用与再分发请遵循各自来源的要求。
+CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。本地影像与专题数据来自天地图长征专题；全球影像、行政区划注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；高程来自 Mapzen Terrain Tiles。使用与再分发请遵循各自来源的要求。

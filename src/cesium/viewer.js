@@ -1,8 +1,14 @@
 import { assetUrl } from "./assets.js";
+import { createTiandituProviders } from "./tianditu.js";
 
 const C = window.Cesium;
 
-export async function createViewer(container, rasters, terrain) {
+export async function createViewer(
+  container,
+  rasters,
+  terrain,
+  tiandituConfig,
+) {
   const viewer = new C.Viewer(container, {
     terrainProvider: terrain.provider,
     baseLayer: false,
@@ -45,6 +51,17 @@ export async function createViewer(container, rasters, terrain) {
   viewer.imageryLayers.addImageryProvider(
     await C.SingleTileImageryProvider.fromUrl(solid.toDataURL()),
   );
+
+  // 全球底图在最底层，本地长征专题影像叠加在其上。
+  const tianditu = createTiandituProviders(tiandituConfig);
+  const basemap = {
+    imagery: tianditu.imagery
+      ? viewer.imageryLayers.addImageryProvider(tianditu.imagery)
+      : null,
+    boundaries: null,
+    labels: null,
+  };
+
   for (const raster of rasters) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
@@ -55,7 +72,16 @@ export async function createViewer(container, rasters, terrain) {
     );
     viewer.imageryLayers.addImageryProvider(provider);
   }
-  return viewer;
+
+  // 行政界线与注记最后添加，确保盖在本地影像之上。
+  if (tianditu.boundaries)
+    basemap.boundaries = viewer.imageryLayers.addImageryProvider(
+      tianditu.boundaries,
+    );
+  if (tianditu.labels)
+    basemap.labels = viewer.imageryLayers.addImageryProvider(tianditu.labels);
+
+  return { viewer, basemap };
 }
 
 export function frameStage(viewer, features, tilted, animate) {

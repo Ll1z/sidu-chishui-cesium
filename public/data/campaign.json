@@ -53,6 +53,14 @@
       ]
     }
   ],
+  "tianditu": {
+    "token": "8a5164683ed8fddc49aeed10203bd60c",
+    "imageryLayer": "img",
+    "labelLayer": "cva",
+    "boundaryLayer": "ibo",
+    "minimumLevel": 1,
+    "maximumLevel": 18
+  },
   "shared": "places.geojson",
   "river": "river.geojson"
 }

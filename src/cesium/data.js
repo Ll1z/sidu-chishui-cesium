@@ -16,6 +16,7 @@ export async function loadCampaign() {
   );
   return {
     raster: manifest.raster,
+    tianditu: manifest.tianditu,
     shared,
     river,
     stages: manifest.stages.map((stage, index) => ({
