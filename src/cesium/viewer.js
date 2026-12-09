@@ -27,6 +27,9 @@ export async function createViewer(
     skyAtmosphere: false,
     requestRenderMode: true,
     maximumRenderTimeChange: Infinity,
+    // 高分屏按设备像素比渲染（上限 2x），避免底图和注记被浏览器缩放糊掉。
+    useBrowserRecommendedResolution: false,
+    resolutionScale: Math.min(1, 2 / (window.devicePixelRatio || 1)),
   });
   const { scene } = viewer;
   scene.globe.showGroundAtmosphere = false;
@@ -52,16 +55,7 @@ export async function createViewer(
     await C.SingleTileImageryProvider.fromUrl(solid.toDataURL()),
   );
 
-  // 全球底图在最底层，本地长征专题影像叠加在其上。
-  const tianditu = createTiandituProviders(tiandituConfig);
-  const basemap = {
-    imagery: tianditu.imagery
-      ? viewer.imageryLayers.addImageryProvider(tianditu.imagery)
-      : null,
-    boundaries: null,
-    labels: null,
-  };
-
+  // 本地长征专题影像作为离线 / 关闭天地图时的回退，先加入，位于全球底图之下。
   for (const raster of rasters) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
@@ -72,6 +66,16 @@ export async function createViewer(
     );
     viewer.imageryLayers.addImageryProvider(provider);
   }
+
+  // 天地图全球影像覆盖本地影像；离线时瓦片加载失败，下层本地影像仍可见。
+  const tianditu = createTiandituProviders(tiandituConfig);
+  const basemap = {
+    imagery: tianditu.imagery
+      ? viewer.imageryLayers.addImageryProvider(tianditu.imagery)
+      : null,
+    boundaries: null,
+    labels: null,
+  };
 
   // 行政界线与注记最后添加，确保盖在本地影像之上。
   if (tianditu.boundaries)

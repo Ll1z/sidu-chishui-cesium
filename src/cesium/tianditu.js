@@ -31,6 +31,7 @@ function createProvider(config, layer) {
     subdomains: SUBDOMAINS,
     tilingScheme: new C.WebMercatorTilingScheme(),
     minimumLevel: config.minimumLevel ?? 1,
+    // 实测 img / ibo 到 18 级；19 级返回“该区域无影像”占位图，不要再调高。
     maximumLevel: config.maximumLevel ?? 18,
     enablePickFeatures: false,
     credit: new C.Credit("天地图"),
