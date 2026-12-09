@@ -1,3 +1,4 @@
+import { assetUrl } from "./assets.js";
 import {
   assemblyPatterns,
   featureCategory,
@@ -5,16 +6,19 @@ import {
   routeStyles,
 } from "./layers.js";
 import { RouteAnimation } from "./route-animation.js";
-const C = Cesium;
+
+const C = window.Cesium;
 const css = C.Color.fromCssColorString;
 const coordinates3D = (coordinates) =>
   coordinates.map(([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat));
+
 function polygonHierarchy(rings) {
   return new C.PolygonHierarchy(
     coordinates3D(rings[0]),
     rings.slice(1).map((hole) => new C.PolygonHierarchy(coordinates3D(hole))),
   );
 }
+
 function label(text, color, offset = 0) {
   return {
     text,
@@ -28,6 +32,8 @@ function label(text, color, offset = 0) {
     disableDepthTestDistance: Infinity,
   };
 }
+
+/** 把 GeoJSON 专题要素转成 Cesium Entity，按 12 类图层分别管理。 */
 export class BattleScene {
   constructor(viewer, terrain, icons, river) {
     this.viewer = viewer;
@@ -55,6 +61,7 @@ export class BattleScene {
       if (this.labelsDirty) this.positionLabels();
     });
   }
+
   position(coordinate, height = 20) {
     const [lon, lat] = coordinate;
     return C.Cartesian3.fromDegrees(
@@ -63,16 +70,16 @@ export class BattleScene {
       this.elevation(lon, lat) + height,
     );
   }
+
   addEntity(category, feature, graphics) {
-    const entity = this.layers
-      .get(category)
-      .entities.add({
-        name: feature.properties?.name || category,
-        ...graphics,
-      });
+    const entity = this.layers.get(category).entities.add({
+      name: feature.properties?.name || category,
+      ...graphics,
+    });
     this.featureForEntity.set(entity, feature);
     return entity;
   }
+
   addShape(feature, category = featureCategory(feature)) {
     if (!this.layers.has(category)) return;
     const { type, coordinates } = feature.geometry;
@@ -90,7 +97,7 @@ export class BattleScene {
       const graphics = icon
         ? {
             billboard: {
-              image: "assets/" + icon,
+              image: assetUrl("assets/" + icon),
               width: special ? 23 : 19,
               height: special ? 23 : 19,
               disableDepthTestDistance: Infinity,
@@ -166,7 +173,7 @@ export class BattleScene {
       const texture = assemblyPatterns[category];
       const material = texture
         ? new C.ImageMaterialProperty({
-            image: "assets/" + texture + ".png",
+            image: assetUrl("assets/" + texture + ".png"),
             repeat: new C.Cartesian2(4, 4),
             transparent: true,
           })
@@ -193,6 +200,7 @@ export class BattleScene {
       }
     }
   }
+
   setStage(features) {
     this.highlight(null);
     this.animation.clear();
@@ -207,6 +215,7 @@ export class BattleScene {
     this.labelsDirty = true;
     this.viewer.scene.requestRender();
   }
+
   toggle(category, visible) {
     this.layers.get(category).show = visible;
     const arrows = this.animation.groups.get(category);
@@ -214,6 +223,7 @@ export class BattleScene {
     this.labelsDirty = true;
     this.viewer.scene.requestRender();
   }
+
   positionLabels() {
     this.labelsDirty = false;
     const boxes = [];
@@ -254,6 +264,7 @@ export class BattleScene {
     }
     if (changed) scene.requestRender();
   }
+
   highlight(feature) {
     for (const restore of this.selection) restore();
     this.selection = [];

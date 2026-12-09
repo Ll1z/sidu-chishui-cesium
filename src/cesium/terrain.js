@@ -1,8 +1,11 @@
+import { assetUrl } from "./assets.js";
+
+const C = window.Cesium;
+
 // 地形瓦片和要素高度使用同一批本地高程栅格。优先采样渡口附近的高分辨率数据。
 export async function loadTerrain() {
-  const C = Cesium;
   async function read(path) {
-    const response = await fetch("terrain/" + path);
+    const response = await fetch(assetUrl("terrain/" + path));
     if (!response.ok) throw new Error(path + " HTTP " + response.status);
     return response;
   }

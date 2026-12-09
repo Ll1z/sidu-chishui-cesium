@@ -48,7 +48,7 @@ button:disabled {
   align-items: center;
   background:
     linear-gradient(90deg, #10251fee 2%, #122a23b8 40%, #10221d20 78%),
-    url("assets/专题封面.jpg") center/cover;
+    var(--cover-image) center/cover;
   color: #fff9e8;
 }
 .cover-inner {
@@ -482,7 +482,7 @@ aside h3 {
     width: min(83vw, 310px);
     box-shadow: -4px 2px 16px #2224;
   }
-  body.panel-open aside {
+  .app.panel-open aside {
     display: block;
   }
   #mobilePanel {

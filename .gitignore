@@ -2,6 +2,7 @@ node_modules/
 dist/
 .acl-recovery/
 .npm-cache/
+.tmp/
 *.log
 .DS_Store
 .vite/

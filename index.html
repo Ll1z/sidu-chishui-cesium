@@ -4,102 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>四渡赤水 · 三维战役地图</title>
+    <meta
+      name="description"
+      content="1935 年中央红军四渡赤水战役的三维地图专题，基于 CesiumJS 与 Vue 3。"
+    />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="vendor/Cesium/Widgets/widgets.css" />
-    <link rel="stylesheet" href="style.css" />
-    <script>
-      window.CESIUM_BASE_URL = "./vendor/Cesium/";
-    </script>
-    <script defer src="vendor/Cesium/Cesium.js"></script>
-    <script defer src="src/check-protocol.js"></script>
-    <script type="module" src="src/app.js"></script>
   </head>
   <body>
-    <div id="cover" class="cover">
-      <div class="cover-inner">
-        <p class="cover-date">1935 年 1 月 — 3 月</p>
-        <h1>四渡赤水</h1>
-        <p class="cover-sub">三维战役地图</p>
-        <button id="enter" disabled>
-          进入专题 <span aria-hidden="true">→</span>
-        </button>
-      </div>
-      <span class="cover-source">影像与专题数据 · 天地图</span>
-    </div>
-    <div class="app" id="app" inert>
-      <header>
-        <div class="title">
-          <span class="emblem" aria-hidden="true">川</span>
-          <div>
-            <span class="section-name">长征 · 战役专题</span>
-            <h2>四渡赤水</h2>
-          </div>
-        </div>
-        <div class="header-tools">
-          <button id="back">返回封面</button><button id="screen">全屏</button>
-        </div>
-      </header>
-      <main>
-        <section class="maparea" aria-label="卫星影像与战役态势">
-          <div id="map"></div>
-          <div class="north" aria-hidden="true">N<span>▲</span></div>
-          <div class="map-tools">
-            <button id="reset" title="定位本阶段" aria-label="定位本阶段">
-              ⌖</button
-            ><button id="zoomIn" aria-label="放大">＋</button
-            ><button id="zoomOut" aria-label="缩小">−</button
-            ><button
-              id="tilt"
-              title="切换俯视与倾斜"
-              aria-label="切换俯视与倾斜"
-              aria-pressed="false"
-            >
-              ◩
-            </button>
-          </div>
-          <div class="map-credit">
-            影像与专题数据 © 天地图 · 高程 Mapzen Terrain Tiles
-          </div>
-          <button id="mobilePanel" aria-expanded="false">图例与详情</button>
-        </section>
-        <aside id="rail">
-          <div class="rail-title">
-            <span id="range"></span><span id="step"></span>
-          </div>
-          <h2 id="chapter"></h2>
-          <div class="rule"></div>
-          <p id="summary"></p>
-          <section id="picked" hidden aria-live="polite">
-            <div>
-              <small>所选要素</small
-              ><button id="clear" aria-label="关闭要素详情">×</button>
-            </div>
-            <h3 id="pickedTitle"></h3>
-            <p id="pickedText"></p>
-          </section>
-          <section class="animation">
-            <div>
-              <h3>行军动画</h3>
-              <span id="animationState"></span>
-            </div>
-            <label class="switch"
-              ><input
-                id="motion"
-                type="checkbox"
-                checked
-                aria-label="行军动画" /><i></i
-            ></label>
-          </section>
-          <section class="legend">
-            <h3>地图图层</h3>
-            <div id="legend"></div>
-          </section>
-        </aside>
-      </main>
-      <nav id="chapters" aria-label="战役阶段">
-        <div class="timeline-title">战役进程</div>
-      </nav>
-    </div>
-    <div id="error" role="alert" hidden></div>
+    <div id="app"></div>
+    <noscript>本专题需要启用 JavaScript 才能显示三维地图。</noscript>
+    <script type="module" src="/src/main.js"></script>
   </body>
 </html>

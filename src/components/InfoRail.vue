@@ -1,0 +1,87 @@
+<script setup>
+import { useBattleMap } from "../stores/battle-map.js";
+import { assetUrl } from "../cesium/assets.js";
+
+const {
+  state,
+  activeStage,
+  summaryParts,
+  layers,
+  selectedInfo,
+  rangeText,
+  stepText,
+  setMotion,
+  toggleLayer,
+  selectFeature,
+} = useBattleMap();
+</script>
+
+<template>
+  <aside id="rail">
+    <div class="rail-title">
+      <span id="range">{{ rangeText }}</span>
+      <span id="step">{{ stepText }}</span>
+    </div>
+    <h2 id="chapter">{{ activeStage?.title }}</h2>
+    <div class="rule"></div>
+    <p id="summary">
+      <template v-for="(part, index) in summaryParts" :key="index">
+        <strong v-if="part.bold">{{ part.text }}</strong>
+        <span v-else>{{ part.text }}</span>
+      </template>
+    </p>
+    <section v-if="selectedInfo" id="picked" aria-live="polite">
+      <div>
+        <small>所选要素</small>
+        <button id="clear" aria-label="关闭要素详情" @click="selectFeature(null)">
+          ×
+        </button>
+      </div>
+      <h3 id="pickedTitle">{{ selectedInfo.title }}</h3>
+      <p id="pickedText">{{ selectedInfo.text }}</p>
+    </section>
+    <section class="animation">
+      <div>
+        <h3>行军动画</h3>
+        <span id="animationState">{{
+          state.motion ? "箭头沿路线移动" : "显示静态方向箭头"
+        }}</span>
+      </div>
+      <label class="switch">
+        <input
+          id="motion"
+          type="checkbox"
+          :checked="state.motion"
+          aria-label="行军动画"
+          @change="setMotion($event.target.checked)"
+        />
+        <i></i>
+      </label>
+    </section>
+    <section class="legend">
+      <h3>地图图层</h3>
+      <div id="legend">
+        <label
+          v-for="layer in layers"
+          :key="layer.name"
+          :class="{ off: !layer.visible }"
+        >
+          <img
+            v-if="layer.icon"
+            :src="assetUrl('assets/' + layer.icon)"
+            alt=""
+          />
+          <span v-else class="chip">{{
+            layer.name === "赤水河" ? "∿" : "•"
+          }}</span>
+          {{ layer.name }}
+          <input
+            type="checkbox"
+            :checked="layer.visible"
+            @change="toggleLayer(layer.name, $event.target.checked)"
+          />
+        </label>
+      </div>
+    </section>
+  </aside>
+</template>

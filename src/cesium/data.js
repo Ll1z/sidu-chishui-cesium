@@ -1,6 +1,8 @@
+import { assetUrl } from "./assets.js";
+
 export async function loadCampaign() {
   async function readData(filename) {
-    const response = await fetch("data/" + filename);
+    const response = await fetch(assetUrl("data/" + filename));
     if (!response.ok) throw new Error(filename + " HTTP " + response.status);
     return response.json();
   }

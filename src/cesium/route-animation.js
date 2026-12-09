@@ -1,4 +1,7 @@
-const C = Cesium;
+import { assetUrl } from "./assets.js";
+
+const C = window.Cesium;
+
 export const movement = {
   metresPerSecond: 2600,
   spacingMetres: 9500,
@@ -52,6 +55,7 @@ export class RouteAnimation {
     this.open = false;
     this.scene.preRender.addEventListener(() => this.update());
   }
+
   add(line, category, style, entity) {
     const route = measureLine(line);
     if (route.length < 1) return;
@@ -80,16 +84,19 @@ export class RouteAnimation {
     );
     this.routes.push({ ...route, group, arrows });
   }
+
   clear() {
     for (const group of this.groups.values()) group.removeAll();
     this.routes = [];
     this.elapsed = 0;
     this.lastTime = null;
   }
+
   refresh() {
     this.lastTime = null;
     this.scene.requestRender();
   }
+
   update() {
     const now = performance.now();
     const playing = this.open && this.moving && !document.hidden;
@@ -136,7 +143,7 @@ export async function loadArrowIcons(styles) {
     await Promise.all(
       names.map(async (name) => {
         const image = new Image();
-        image.src = "assets/" + name;
+        image.src = assetUrl("assets/" + name);
         await image.decode();
         // 源 SVG 只定义 viewBox。生成固定尺寸的透明纹理供 WebGL 上传。
         const texture = document.createElement("canvas");

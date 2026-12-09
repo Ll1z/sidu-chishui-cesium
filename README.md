@@ -1,36 +1,151 @@
-# 四渡赤水 · Cesium 三维专题工程
+# 四渡赤水 · Cesium + Vue 3 三维专题
 
-这是可直接修改的原生 JavaScript 工程。浏览器直接加载 src/ 下的 ES 模块和本地 CesiumJS 1.130.1 未压缩版本。启动和部署均无需 npm、构建工具、外网底图或 Cesium ion 密钥。
+「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势。CesiumJS、影像、地形和专题数据全部本地化，运行时不依赖外网、Cesium ion 密钥或后端接口；Node.js 只用于开发与构建。
 
-## 本机运行
+> 原「原生 JavaScript + 直接加载 vendor/Cesium」版本保存在 Git 初始提交中，可随时检出对照。
 
-Windows 安装 Python 3 后，双击“启动演示.cmd”。也可在工程目录运行 `py -3 preview.py`（Linux/macOS 用 `python3 preview.py`）。脚本会打开浏览器并显示本机地址，按 Ctrl+C 停止预览。
+## 技术栈
 
-通过 HTTP 或 HTTPS 访问，浏览器需支持 WebGL 2。进入专题后选择底部阶段，地图右上角第四个按钮在俯视和倾斜之间切换。鼠标滚轮缩放，左键拖动浏览，按住 Ctrl 并拖动可调整视角。单击地图要素显示详情。行军动画关闭后保留每段路线的末端方向箭头。
-
-## 内网部署
-
-把整个工程复制到 IIS、Nginx 或现有静态站点目录（例如 chishui/），从浏览器访问该目录下的 index.html。Windows 预览脚本仅用于本机开发。启用扩展名限制的服务器需能返回 .js、.css、.json、.geojson、.bin、.wasm 和图像；.js 使用 JavaScript MIME 类型，.geojson 使用 application/geo+json，.wasm 使用 application/wasm，.bin 使用 application/octet-stream。保留 vendor/Cesium 中的 Workers、Assets、Widgets 和 ThirdParty 及其相对路径。平台可把页面地址挂到专题入口。
-
-## 源码导航
-
-| 修改目标 | 文件与入口 |
+| 层 | 选型 |
 | --- | --- |
-| 初始选章、界面交互、要素详情 | src/app.js。loadStage 合并共享点与当前阶段要素，控制场景和说明栏。 |
-| 地球、影像及相机 | src/viewer.js。createViewer 配置 Viewer，frameStage 根据路线与视口确定相机。 |
-| 地形与高度采样 | src/terrain.js。读取 terrain/catalog.json 和 Int16 栅格，通过 CustomHeightmapTerrainProvider 提供离线地形。 |
-| 地名、路线、地域、点击高亮 | src/battle-scene.js。BattleScene 把 GeoJSON 转为 Cesium Entity，以 CustomDataSource 管理 12 类专题图层。 |
-| 箭头速度、间隔、大小 | src/route-animation.js 顶部的 movement。箭头按地理距离沿折线移动，朝向随三维相机和当前线段更新。 |
-| 图例、类别和颜色 | src/layers.js。routeStyles、layerLegend 和 featureCategory 对应 GeoJSON 中的 properties.type。 |
-| 阶段日期、简介、文件和影像范围 | data/campaign.json。stages 顺序即界面顺序；成对的 == 表示说明文字加粗。 |
-| 编辑地理数据 | data/stage-1.geojson 至 stage-4.geojson、data/places.geojson、data/river.geojson。GeoJSON 坐标顺序为经度、纬度。 |
-| 编辑版式和图标 | index.html、style.css 和 assets/。 |
-| 调试引擎内部 | vendor/Cesium/Cesium.js 为官方 CesiumUnminified 的浏览器脚本，许可与第三方声明在 vendor/。 |
+| 视图 | Vue 3.5（`<script setup>` 组合式 API） |
+| 构建 | Vite 7 |
+| 三维引擎 | CesiumJS 1.130.1（未压缩 UMD，`public/vendor/Cesium`） |
+| 状态 | 模块级 `shallowReactive` store（`src/stores/battle-map.js`），未引入 Pinia |
+| 路由 | 无。单页专题，封面/主界面用 `v-if` 切换 |
+| 样式 | 原生 CSS（`src/styles/main.css`），未引入 UI 框架 |
 
-例如，将 src/route-animation.js 里的 metresPerSecond 改为原值的一半，刷新后各阶段的行军箭头会以一半速度播放。修改 data/stage-2.geojson 并刷新，再切换到二渡即可看到数据变化。
+## 快速开始
 
-## 接入已有球平台
+要求 Node.js `^20.19.0 || >=22.12.0`（Vite 7 的要求）。
 
-本工程提供独立 Viewer。需要在宿主已有的 Viewer 内渲染时，可复用 src/battle-scene.js 中的 BattleScene、src/route-animation.js 与数据读取模块。宿主将自己的 Viewer、提供 elevation(经度, 纬度) 的地形采样对象、箭头纹理和河流数据传给 BattleScene，再调用 setStage(features) 更新要素。球平台使用的 SuperMap iClient 3D 版本需在宿主环境联调。启动后开发者控制台可用 window.chishuiScene.viewer 检查相机和数据源。
+```bash
+npm install       # 仅首次，需要网络
+npm run dev       # 开发服务器 http://127.0.0.1:5173/
+npm run build     # 产物在 dist/
+npm run preview   # 预览 dist，http://127.0.0.1:4173/
+```
 
-本地影像和专题要素来自天地图长征专题，影像已重采样为等经纬度，以便在 Cesium 地球上正确定位。局部高程来自既有演示的 Mapzen Terrain Tiles 栅格。影像和高程的精细程度受采集范围与原始分辨率限制。
+Windows 下也可以双击 `启动演示.cmd`：它用 Python 3 启动 `preview.py`，服务 `dist/` 目录，不依赖 Node.js。首次使用需先 `npm install && npm run build`。
+
+运行时不需要 npm、构建工具、外网底图或 Cesium ion 密钥；部署时只复制 `dist/`。
+
+## 目录结构
+
+```text
+index.html                 Vite 入口
+vite.config.js             base './'、assetsDir 'static'
+src/
+  main.js                  先加载 Cesium，再挂载 Vue
+  App.vue                  页面骨架、封面/主界面、错误提示
+  components/
+    CoverView.vue          封面
+    AppHeader.vue          标题栏、返回、全屏
+    MapStage.vue           地图容器、指北针、地图工具、移动端面板按钮
+    InfoRail.vue           阶段说明、要素详情、行军动画、图层图例
+    StageTimeline.vue      底部四阶段时间轴
+  stores/
+    battle-map.js          唯一场景的状态与动作
+  cesium/
+    loader.js              动态加载 public/vendor 的 Cesium
+    assets.js              以 document.baseURI 解析静态资源
+    data.js                读取 campaign.json 与各阶段 GeoJSON
+    terrain.js             本地 Int16 高程栅格 + CustomHeightmapTerrainProvider
+    viewer.js              Viewer 配置、影像、相机取景
+    battle-scene.js        GeoJSON → Cesium Entity，12 类图层
+    route-animation.js     行军箭头动画
+    layers.js              图层分类、配色、图例
+  styles/
+    main.css               全局样式（沿用原设计）
+public/
+  data/                    专题数据（campaign.json、4 个阶段、地名、赤水河）
+  terrain/                 本地高程栅格与 catalog.json
+  assets/                  影像、图例、箭头、封面
+  vendor/Cesium/           CesiumJS 发行版及许可
+preview.py                 零依赖静态预览脚本（服务 dist）
+启动演示.cmd               Windows 一键预览
+```
+
+`public/` 下的内容会原样复制到 `dist/` 根目录，因此运行时路径与旧版一致（`data/...`、`assets/...`、`vendor/...`）。
+
+## 架构说明
+
+1. **Cesium 先于 Vue**：`src/main.js` 先调用 `loadCesium()`（`src/cesium/loader.js`）注入 `Widgets/widgets.css` 与 `Cesium.js`，成功后再动态 `import('./App.vue')`。这样所有 `src/cesium/*` 模块在求值时都能拿到 `window.Cesium`，同时 Cesium 不进入 Vite 的模块图，Workers/Assets 仍按 `CESIUM_BASE_URL` 从 `public/vendor/Cesium/` 原样加载。
+2. **状态与引擎分离**：`battle-map.js` 用 `shallowReactive` 保存 `viewer`、`battle`、阶段索引、图层可见性、选中要素等；Cesium 原生对象只放在顶层，避免被 Vue 深度代理。组件只读 `state` 并调用 `enter / goStage / toggleLayer / ...` 等动作。
+3. **资源路径**：`assetUrl()` 以 `document.baseURI` 为基准；`vite.config.js` 的 `base: './'` 与 `build.assetsDir: 'static'` 保证构建产物可放在任意子目录，且不与 `public/assets` 重名。
+4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, state }`，方便在控制台检查或由宿主平台调用。
+
+## 从原生版迁移的对应关系
+
+| 原文件 | 新位置 |
+| --- | --- |
+| `src/app.js` | `src/App.vue` + `src/components/*` + `src/stores/battle-map.js` |
+| `src/data.js` | `src/cesium/data.js` |
+| `src/terrain.js` | `src/cesium/terrain.js` |
+| `src/viewer.js` | `src/cesium/viewer.js` |
+| `src/battle-scene.js` | `src/cesium/battle-scene.js` |
+| `src/route-animation.js` | `src/cesium/route-animation.js` |
+| `src/layers.js` | `src/cesium/layers.js` |
+| `src/check-protocol.js` | `src/main.js` 中的 `file:` 协议检查 |
+| `index.html` | `index.html` + 各 Vue 组件模板 |
+| `style.css` | `src/styles/main.css` |
+| `assets/ data/ terrain/ vendor/` | `public/assets`、`public/data`、`public/terrain`、`public/vendor` |
+| `preview.py` | 改为服务 `dist/`，MIME 更完整 |
+
+## 修改指引
+
+| 修改目标 | 文件 |
+| --- | --- |
+| 初始选章、封面、整体交互 | `src/App.vue`、`src/stores/battle-map.js` |
+| 阶段标题、日期、简介、影像范围 | `public/data/campaign.json` |
+| 行军路线、地名、河流 | `public/data/stage-1.geojson` 至 `stage-4.geojson`、`places.geojson`、`river.geojson` |
+| 箭头速度、间隔、大小 | `src/cesium/route-animation.js` 顶部的 `movement` |
+| 路线/图例颜色和分类 | `src/cesium/layers.js` |
+| 相机取景、影像叠加 | `src/cesium/viewer.js` |
+| 地形与高度采样 | `src/cesium/terrain.js`、`public/terrain/catalog.json` |
+| 界面与响应式布局 | `src/components/*`、`src/styles/main.css` |
+| Cesium 版本 | 替换 `public/vendor/Cesium/` 整目录（保留 Workers、Assets、Widgets、ThirdParty 相对结构） |
+
+例如把 `movement.metresPerSecond` 改为原值的一半，刷新后各阶段行军箭头以一半速度播放；修改 `public/data/stage-2.geojson` 后刷新并切到二渡即可看到变化。
+
+## 数据与资源
+
+- **阶段**：一渡 1 月 29 日、二渡 2 月 18—21 日、三渡 3 月 16—17 日、四渡 3 月 21—22 日；`campaign.json` 的 `stages` 顺序即界面顺序，描述中成对的 `==` 表示加粗。
+- **要素**：6 个 GeoJSON 共 539 个 Feature；阶段数据由 ArcGIS 导出，坐标系 `EPSG:4490`，坐标顺序为经度、纬度。
+- **地形**：1 个 2000×1540 的区域网格 + 6 个 300×260 的渡口/关隘局部网格（土城、元厚、太平、二郎、茅台、娄山关）。
+- **专题图层**：12 类——红军/国民党军的行动、进攻、撤退、防御、集结，加歼灭地区、渡口与关隘、地名、赤水河。
+- **影像**：本地 `区域影像.jpg`、`战区影像.jpg`，按 `campaign.json` 中的经纬度范围贴到三维地球；影像来自天地图长征专题。
+- **高程**：来自既有演示的 Mapzen Terrain Tiles 栅格。
+
+## 部署
+
+1. 运行 `npm run build`，得到 `dist/`。
+2. 将 `dist/` 内的全部文件复制到 IIS、Nginx 或静态站点目录（例如 `chishui/`）。
+3. 确保以下扩展名可访问：`.js`（`text/javascript`）、`.css`、`.json`、`.geojson`（`application/geo+json`）、`.wasm`（`application/wasm`）、`.bin`（`application/octet-stream`）及图片。
+4. 不要只复制 `index.html`：`static/`、`data/`、`assets/`、`terrain/`、`vendor/` 必须一起部署，并保持相对位置。
+5. 页面通过 `index.html` 或带尾斜杠的目录地址访问（例如 `.../chishui/`），以兼容 `base: './'` 的相对路径。
+
+本地验证构建产物：
+
+```bash
+npm run preview        # Vite 预览
+# 或
+py -3 preview.py       # 零依赖 Python 预览，服务 dist/
+```
+
+## 嵌入已有球平台
+
+`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
+
+注意：`src/cesium/*` 依赖全局 `Cesium`。接入宿主时，确保在模块求值前已经加载 CesiumJS，或把 `const C = window.Cesium` 改为宿主注入。
+
+## 开发约定
+
+- 不要把 `viewer`、`battle`、Entity 等 Cesium 对象放进 `reactive()`；`shallowReactive` 只代理顶层字段。
+- 数据加载、场景创建都集中在 `src/stores/battle-map.js`；组件不直接操作 Cesium。
+- `npm run build` 会先清空 `dist/`（`prebuild`），避免残留旧哈希文件。
+- 项目当前没有单元测试；UI 变更后请至少运行 `npm run build`，并在浏览器中检查封面、进入专题、切阶段、点选要素、图层开关和移动端面板。
+
+## 许可与来源
+
+CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。影像与专题数据来自天地图长征专题，高程来自 Mapzen Terrain Tiles，使用与再分发请遵循各自来源的要求。

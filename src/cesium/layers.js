@@ -7,10 +7,12 @@ const routeStyles = {
   红军防御阵地: { color: "#eb8652" },
   国民党军防御阵地: { color: "#9cbedc" },
 };
+
 const assemblyPatterns = {
   红军集结地域: "红军集结地域",
   国民党军集结地域: "国民党集结地域",
 };
+
 const layerLegend = [
   ...Object.keys(routeStyles).map((name) => [name, "图例-" + name + ".png"]),
   ...Object.entries(assemblyPatterns).map(([name, pattern]) => [
@@ -22,6 +24,7 @@ const layerLegend = [
   ["地名", ""],
   ["赤水河", ""],
 ];
+
 function featureCategory(feature) {
   const attributes = feature.properties || {};
   if ((attributes.说明 || attributes.事件 || "").includes("歼灭国民党地区"))

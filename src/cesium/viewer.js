@@ -1,6 +1,9 @@
-export async function createViewer(rasters, terrain) {
-  const C = Cesium;
-  const viewer = new C.Viewer("map", {
+import { assetUrl } from "./assets.js";
+
+const C = window.Cesium;
+
+export async function createViewer(container, rasters, terrain) {
+  const viewer = new C.Viewer(container, {
     terrainProvider: terrain.provider,
     baseLayer: false,
     baseLayerPicker: false,
@@ -45,22 +48,17 @@ export async function createViewer(rasters, terrain) {
   for (const raster of rasters) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
-      "assets/" + raster.src,
+      assetUrl("assets/" + raster.src),
       {
         rectangle: C.Rectangle.fromDegrees(west, south, east, north),
       },
     );
     viewer.imageryLayers.addImageryProvider(provider);
   }
-  const north = document.querySelector(".north");
-  scene.preRender.addEventListener(() => {
-    north.style.transform = "rotate(" + -viewer.camera.heading + "rad)";
-  });
   return viewer;
 }
 
 export function frameStage(viewer, features, tilted, animate) {
-  const C = Cesium;
   const positions = [];
   for (const { geometry } of features) {
     if (!geometry.type.endsWith("LineString")) continue;
