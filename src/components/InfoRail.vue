@@ -174,6 +174,9 @@ const forceWidth = (value) => {
     </section>
     <section class="legend">
       <h3>地图图层</h3>
+      <p class="basemap-note">
+        默认使用历史地貌底图，不叠加现代注记；天地图三件套为现代参考图层。
+      </p>
       <div id="legend">
         <label
           v-for="layer in basemapItems"

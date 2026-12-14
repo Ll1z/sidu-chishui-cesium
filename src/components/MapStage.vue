@@ -25,12 +25,12 @@ onBeforeUnmount(destroy);
 </script>
 
 <template>
-  <section class="maparea" aria-label="卫星影像与战役态势">
+  <section class="maparea" aria-label="历史地貌与战役态势">
     <div id="map" ref="mapElement"></div>
     <Transition name="map-loading">
       <div v-if="state.loadingMap" class="map-loading" role="status" aria-live="polite">
         <span class="map-loader" aria-hidden="true"></span>
-        <span>战场影像加载中</span>
+        <span>历史地貌加载中</span>
       </div>
     </Transition>
     <div
@@ -63,7 +63,7 @@ onBeforeUnmount(destroy);
       </button>
     </div>
     <div class="map-credit">
-      影像与专题数据 © 天地图 · 高程 Mapzen Terrain Tiles
+      历史地貌底图由本地高程与专题影像生成 · 高程 Mapzen Terrain Tiles · 专题数据 © 天地图
     </div>
     <button
       id="mobilePanel"

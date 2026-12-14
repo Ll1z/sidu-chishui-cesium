@@ -35,7 +35,7 @@ const state = shallowReactive({
   mapReady: false,
   layerVisibility: {},
   basemapAvailable: false,
-  basemap: { imagery: true, labels: true, boundaries: true },
+  basemap: { imagery: false, labels: false, boundaries: false },
   stepIndex: 0,
   stepPlaying: false,
   stepElapsed: 0,
@@ -48,6 +48,7 @@ let assetsPromise = null;
 let initPromise = null;
 let cleanups = [];
 let basemapLayers = null;
+let detailLayer = null;
 let markerIndex = new Map();
 let stepLastTick = 0;
 let loadFallbackTimer = null;
@@ -96,9 +97,9 @@ const layers = computed(() =>
 const basemapItems = computed(() => {
   if (!state.basemapAvailable || !basemapLayers) return [];
   return [
-    { id: "imagery", name: "天地图影像", chip: "卫" },
-    { id: "labels", name: "行政区划标注", chip: "界" },
-    { id: "boundaries", name: "省级界线", chip: "线" },
+    { id: "imagery", name: "现代卫星影像", chip: "卫" },
+    { id: "labels", name: "现代行政注记", chip: "注" },
+    { id: "boundaries", name: "现代省级界线", chip: "界" },
   ]
     .filter((item) => Boolean(basemapLayers[item.id]))
     .map((item) => ({ ...item, visible: state.basemap[item.id] }));
@@ -286,6 +287,7 @@ async function doInit(container) {
   );
   const viewer = created.viewer;
   basemapLayers = created.basemap;
+  detailLayer = created.detailLayer;
   const battle = new BattleScene(
     viewer,
     assets.terrain,
@@ -304,10 +306,15 @@ async function doInit(container) {
       basemapLayers.labels ||
       basemapLayers.boundaries,
   );
+  // 默认使用本地历史地貌底图；天地图三件套作为现代参考，默认关闭。
+  for (const id of ["imagery", "labels", "boundaries"]) {
+    const layer = basemapLayers[id];
+    if (layer) layer.show = false;
+  }
   state.basemap = {
-    imagery: Boolean(basemapLayers.imagery),
-    labels: Boolean(basemapLayers.labels),
-    boundaries: Boolean(basemapLayers.boundaries),
+    imagery: false,
+    labels: false,
+    boundaries: false,
   };
   wire(viewer, battle);
   state.ready = true;
@@ -407,6 +414,7 @@ function goStep(index, animated = true, options = {}) {
   const categories = Array.isArray(step.categories)
     ? new Set(step.categories)
     : null;
+  if (detailLayer) detailLayer.show = step.detailBase !== false;
   battle.setStep(activeDates, categories);
   battle.setStepMarkers(resolveMarkers(step.markers));
   if (!frameStep(viewer, step, state.tilted, animated))
@@ -577,6 +585,7 @@ function destroy() {
   stepLastTick = 0;
   markerIndex = new Map();
   basemapLayers = null;
+  detailLayer = null;
   state.basemapAvailable = false;
   delete window.chishuiScene;
 }

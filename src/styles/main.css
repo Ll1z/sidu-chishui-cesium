@@ -321,6 +321,13 @@ aside h3 {
 .switch input:focus-visible + i {
   outline: 2px solid #b55e37;
 }
+.basemap-note {
+  margin: 0 0 7px !important;
+  color: #8b7c65 !important;
+  font-size: 10px !important;
+  line-height: 1.55;
+}
+
 .legend h3 {
   margin-bottom: 8px;
 }

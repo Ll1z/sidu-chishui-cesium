@@ -1327,8 +1327,8 @@
           },
           "camera": {
             "lon": 102.8,
-            "lat": 26,
-            "range": 500000,
+            "lat": 26.1,
+            "range": 280000,
             "pitch": -48,
             "heading": 0
           },

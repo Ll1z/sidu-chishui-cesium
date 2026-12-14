@@ -35,8 +35,8 @@ export async function createViewer(
   scene.globe.showGroundAtmosphere = false;
   scene.globe.enableLighting = false;
   scene.globe.depthTestAgainstTerrain = false;
-  scene.globe.baseColor = C.Color.fromCssColorString("#46584d");
-  scene.backgroundColor = C.Color.fromCssColorString("#202d30");
+  scene.globe.baseColor = C.Color.fromCssColorString("#81765b");
+  scene.backgroundColor = C.Color.fromCssColorString("#0b120e");
   scene.fog.enabled = false;
   if (scene.sun) scene.sun.show = false;
   if (scene.moon) scene.moon.show = false;
@@ -75,7 +75,7 @@ export async function createViewer(
   const solid = document.createElement("canvas");
   solid.width = solid.height = 2;
   const context = solid.getContext("2d");
-  context.fillStyle = "#46584d";
+  context.fillStyle = "#81765b";
   context.fillRect(0, 0, 2, 2);
   viewer.imageryLayers.addImageryProvider(
     await C.SingleTileImageryProvider.fromUrl(solid.toDataURL()),
@@ -113,7 +113,7 @@ export async function createViewer(
     basemap.labels = viewer.imageryLayers.addImageryProvider(tianditu.labels);
   if (basemap.labels) basemap.labels.alpha = 0.78;
 
-  // 压低底图饱和度、略降亮度，让红色/蓝色战役路线成为视觉主体。
+  // 历史地貌底图本身已做旧处理，不再二次压暗；只对现代卫星影像做色彩分级。
   const grade = (layer) => {
     if (!layer) return;
     layer.saturation = 0.62;
@@ -122,9 +122,8 @@ export async function createViewer(
     layer.gamma = 1;
   };
   grade(basemap.imagery);
-  for (const layer of localLayers) grade(layer);
 
-  return { viewer, basemap };
+  return { viewer, basemap, detailLayer: localLayers[1] || null };
 }
 
 /**

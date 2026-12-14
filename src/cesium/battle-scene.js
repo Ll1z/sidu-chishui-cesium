@@ -1,6 +1,6 @@
 import { assetUrl } from "./assets.js";
+import { areaOutlineColors, createAreaMaterials } from "./area-patterns.js";
 import {
-  assemblyPatterns,
   featureCategory,
   layerLegend,
   routeStyles,
@@ -40,6 +40,7 @@ export class BattleScene {
     this.elevation = terrain.elevation;
     this.animation = new RouteAnimation(viewer, terrain.elevation, icons);
     this.markerIcons = markerIcons;
+    this.areaMaterials = createAreaMaterials();
     this.layers = new Map();
     this.features = [];
     this.labelEntries = [];
@@ -146,6 +147,26 @@ export class BattleScene {
         : css(style.color);
       for (const line of type === "LineString" ? [coordinates] : coordinates) {
         if (line.length < 2) continue;
+        if (isDefence) {
+          const belt = this.addEntity(category, feature, {
+            polyline: {
+              positions: coordinates3D(line),
+              material: new C.PolylineDashMaterialProperty({
+                color: css(style.color).withAlpha(0.16),
+                dashLength: 4,
+              }),
+              width: baseWidth * 4,
+              clampToGround: true,
+              zIndex: 3,
+            },
+          });
+          this.routeEntries.push({
+            kind: "defence-belt",
+            entity: belt,
+            date,
+            category,
+          });
+        }
         const entity = this.addEntity(category, feature, {
           polyline: {
             positions: coordinates3D(line),
@@ -205,33 +226,55 @@ export class BattleScene {
         }
       }
     } else if (type.endsWith("Polygon")) {
-      const texture = assemblyPatterns[category];
-      const material = texture
-        ? new C.ImageMaterialProperty({
-            image: assetUrl("assets/" + texture + ".png"),
-            repeat: new C.Cartesian2(4, 4),
-            transparent: true,
-          })
-        : css("#649ba5").withAlpha(0.79);
+      const date = attributes.日期 || null;
+      const material =
+        this.areaMaterials[category] || css("#649ba5").withAlpha(0.18);
+      const outlineColor = areaOutlineColors[category] || "#95bae3";
       for (const polygon of type === "Polygon" ? [coordinates] : coordinates) {
         if (!polygon[0]?.length) continue;
-        this.addEntity(category, feature, {
+        const fill = this.addEntity(category, feature, {
           polygon: {
             hierarchy: polygonHierarchy(polygon),
             material,
-            zIndex: category === "赤水河" ? 0 : 2,
+            zIndex: 2,
           },
         });
-        if (texture)
-          this.addEntity(category, feature, {
-            polyline: {
-              positions: coordinates3D(polygon[0]),
-              clampToGround: true,
-              width: 1.3,
-              material: css(category.startsWith("红") ? "#ec886d" : "#95bae3"),
-              zIndex: 3,
-            },
-          });
+        this.routeEntries.push({
+          kind: "area",
+          entity: fill,
+          date,
+          category,
+        });
+        const glow = this.addEntity(category, feature, {
+          polyline: {
+            positions: coordinates3D(polygon[0]),
+            clampToGround: true,
+            width: 11,
+            material: css(outlineColor).withAlpha(0.16),
+            zIndex: 3,
+          },
+        });
+        this.routeEntries.push({
+          kind: "area-glow",
+          entity: glow,
+          date,
+          category,
+        });
+        const outline = this.addEntity(category, feature, {
+          polyline: {
+            positions: coordinates3D(polygon[0]),
+            clampToGround: true,
+            width: 2.6,
+            material: css(outlineColor).withAlpha(0.95),
+            zIndex: 4,
+          },
+        });
+        this.routeEntries.push({
+          kind: "area-outline",
+          entity: outline,
+          date,
+          category,
+        });
       }
     }
   }
@@ -277,7 +320,9 @@ export class BattleScene {
     this.labelEntries = this.labelEntries.filter((entry) => !entry.route);
 
     for (const feature of this.features) {
-      if (!feature.geometry?.type.endsWith("LineString")) continue;
+      const type = feature.geometry?.type;
+      if (!type || (!type.endsWith("LineString") && !type.endsWith("Polygon")))
+        continue;
       if (
         activeDates &&
         feature.properties?.日期 &&
@@ -285,7 +330,9 @@ export class BattleScene {
       )
         continue;
       const category = featureCategory(feature);
-      if (categories && !categories.has(category)) continue;
+      // 面状集结地域按日期显示，不受步骤的线状类别过滤影响。
+      if (categories && !categories.has(category) && !type.endsWith("Polygon"))
+        continue;
       this.addShape(feature, category);
     }
 
