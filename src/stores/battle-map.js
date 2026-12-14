@@ -518,11 +518,26 @@ function applyDueSceneEffects() {
     sceneEffectIndex += 1;
     if (effect.camera) {
       frameStep(state.viewer, { camera: effect.camera }, true, true);
-    } else if (effect.label) {
+    }
+    if (effect.setLabel) {
+      battle.updateSceneLabel(effect.setLabel.id, effect.setLabel);
+    }
+    if (effect.resizeArea) {
+      battle.resizeSceneArea(
+        effect.resizeArea.id,
+        effect.resizeArea.radius,
+      );
+    }
+    if ("overviewStage" in effect) {
+      battle.focusOverviewStage(effect.overviewStage);
+    }
+    if (effect.label) {
       battle.addSceneLabel(effect.label);
-    } else if (effect.line) {
+    }
+    if (effect.line) {
       battle.addSceneLine(effect.line);
-    } else if (effect.area) {
+    }
+    if (effect.area) {
       battle.addSceneArea(effect.area);
     }
   }

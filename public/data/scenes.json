@@ -135,15 +135,32 @@
         {
           "lon": 106.04,
           "lat": 28.262,
-          "radius": 4500,
+          "radius": 6000,
           "color": "#e0b14f",
-          "label": "葫芦形谷地"
+          "label": "葫芦形谷地",
+          "id": "pocket"
         }
       ],
       "categories": [
         "红军进攻方向",
         "红军行动方向",
         "国民党军行动方向"
+      ],
+      "effects": [
+        {
+          "at": 3500,
+          "resizeArea": {
+            "id": "pocket",
+            "radius": 3200
+          }
+        },
+        {
+          "at": 6500,
+          "resizeArea": {
+            "id": "pocket",
+            "radius": 2400
+          }
+        }
       ]
     },
     {
@@ -165,11 +182,12 @@
       "data": [],
       "labels": [
         {
-          "text": "敌军 4 → 8 个团",
+          "text": "敌军 4 个团",
           "lon": 106.13,
           "lat": 28.3,
           "color": "#8fb7d8",
-          "size": 15
+          "size": 15,
+          "id": "enemy-count"
         },
         {
           "text": "谷口被顶住",
@@ -192,6 +210,24 @@
         "红军进攻方向",
         "红军行动方向",
         "国民党军行动方向"
+      ],
+      "effects": [
+        {
+          "at": 2200,
+          "setLabel": {
+            "id": "enemy-count",
+            "text": "敌军 8 个团（增援）",
+            "color": "#d98c8c"
+          }
+        },
+        {
+          "at": 4200,
+          "setLabel": {
+            "id": "enemy-count",
+            "text": "敌军 8 个团 · 谷口被顶住",
+            "color": "#d98c8c"
+          }
+        }
       ]
     },
     {
@@ -227,40 +263,47 @@
           "size": 14
         }
       ],
-      "lines": [
-        {
-          "points": [
-            [
-              106,
-              28.267
-            ],
-            [
-              106.023,
-              28.267
-            ]
-          ],
-          "color": "#e0b14f",
-          "width": 4,
-          "label": "浑溪口浮桥"
-        },
-        {
-          "points": [
-            [
-              105.936,
-              28.367
-            ],
-            [
-              105.959,
-              28.367
-            ]
-          ],
-          "color": "#e0b14f",
-          "width": 4,
-          "label": "沙沱浮桥"
-        }
-      ],
+      "lines": [],
       "categories": [
         "红军行动方向"
+      ],
+      "effects": [
+        {
+          "at": 1200,
+          "line": {
+            "points": [
+              [
+                105.998,
+                28.267
+              ],
+              [
+                106.04,
+                28.267
+              ]
+            ],
+            "color": "#e0b14f",
+            "width": 6,
+            "label": "浑溪口浮桥"
+          }
+        },
+        {
+          "at": 2800,
+          "line": {
+            "points": [
+              [
+                105.934,
+                28.367
+              ],
+              [
+                105.976,
+                28.367
+              ]
+            ],
+            "color": "#e0b14f",
+            "width": 6,
+            "label": "沙沱浮桥"
+          }
+        }
       ]
     },
     {
@@ -524,54 +567,64 @@
           "size": 13
         }
       ],
-      "lines": [
+      "lines": [],
+      "hideRoutes": true,
+      "effects": [
         {
-          "points": [
-            [
-              106.36,
-              27.872
+          "at": 1800,
+          "line": {
+            "points": [
+              [
+                106.36,
+                27.872
+              ],
+              [
+                106.408,
+                27.872
+              ]
             ],
-            [
-              106.386,
-              27.872
-            ]
-          ],
-          "color": "#e0b14f",
-          "width": 4,
-          "label": "上/中浮桥"
+            "color": "#e0b14f",
+            "width": 6,
+            "label": "上/中浮桥"
+          }
         },
         {
-          "points": [
-            [
-              106.36,
-              27.858
+          "at": 3400,
+          "line": {
+            "points": [
+              [
+                106.36,
+                27.858
+              ],
+              [
+                106.408,
+                27.858
+              ]
             ],
-            [
-              106.386,
-              27.858
-            ]
-          ],
-          "color": "#e0b14f",
-          "width": 4,
-          "label": ""
+            "color": "#e0b14f",
+            "width": 6,
+            "label": ""
+          }
         },
         {
-          "points": [
-            [
-              106.36,
-              27.845
+          "at": 5000,
+          "line": {
+            "points": [
+              [
+                106.36,
+                27.845
+              ],
+              [
+                106.408,
+                27.845
+              ]
             ],
-            [
-              106.386,
-              27.845
-            ]
-          ],
-          "color": "#e0b14f",
-          "width": 4,
-          "label": "下浮桥"
+            "color": "#e0b14f",
+            "width": 6,
+            "label": "下浮桥"
+          }
         }
-      ],
-      "hideRoutes": true
+      ]
     },
     {
       "id": "S11",
@@ -606,36 +659,42 @@
           "size": 13
         }
       ],
-      "areas": [
-        {
-          "lon": 105.74,
-          "lat": 28.06,
-          "radius": 12000,
-          "color": "#7f9d80",
-          "label": ""
-        }
-      ],
-      "lines": [
-        {
-          "points": [
-            [
-              105.95,
-              28.02
-            ],
-            [
-              105.78,
-              28.12
-            ]
-          ],
-          "color": "#e08c3f",
-          "width": 3,
-          "dash": true,
-          "label": "佯攻古蔺"
-        }
-      ],
+      "areas": [],
+      "lines": [],
       "hideAssembly": true,
       "categories": [
         "国民党军行动方向"
+      ],
+      "effects": [
+        {
+          "at": 2500,
+          "area": {
+            "lon": 105.74,
+            "lat": 28.06,
+            "radius": 12000,
+            "color": "#7f9d80",
+            "label": ""
+          }
+        },
+        {
+          "at": 5500,
+          "line": {
+            "points": [
+              [
+                105.95,
+                28.02
+              ],
+              [
+                105.78,
+                28.12
+              ]
+            ],
+            "color": "#e08c3f",
+            "width": 3,
+            "dash": true,
+            "label": "佯攻古蔺"
+          }
+        }
       ]
     },
     {
@@ -715,27 +774,31 @@
           "size": 13
         }
       ],
-      "lines": [
-        {
-          "points": [
-            [
-              106.72,
-              27.62
-            ],
-            [
-              106.52,
-              27.5
-            ]
-          ],
-          "color": "#6f8aa3",
-          "width": 4,
-          "dash": true,
-          "label": "封锁线（示意）"
-        }
-      ],
+      "lines": [],
       "categories": [
         "红军行动方向",
         "国民党军行动方向"
+      ],
+      "effects": [
+        {
+          "at": 4000,
+          "line": {
+            "points": [
+              [
+                106.72,
+                27.62
+              ],
+              [
+                106.52,
+                27.5
+              ]
+            ],
+            "color": "#6f8aa3",
+            "width": 4,
+            "dash": true,
+            "label": "封锁线（示意）"
+          }
+        }
       ]
     },
     {
@@ -798,7 +861,29 @@
       ],
       "detailBase": false,
       "hidePointLayers": true,
-      "hideAllLayers": true
+      "hideAllLayers": true,
+      "effects": [
+        {
+          "at": 0,
+          "overviewStage": 0
+        },
+        {
+          "at": 4000,
+          "overviewStage": 1
+        },
+        {
+          "at": 8000,
+          "overviewStage": 2
+        },
+        {
+          "at": 12000,
+          "overviewStage": 3
+        },
+        {
+          "at": 18000,
+          "overviewStage": null
+        }
+      ]
     },
     {
       "id": "S15",

@@ -119,6 +119,9 @@ export class BattleScene {
     viewer.dataSources.add(this.sceneOverlaySource);
     this.overviewSource = new C.CustomDataSource("四次路线总览");
     viewer.dataSources.add(this.overviewSource);
+    this.sceneLabels = new Map();
+    this.sceneAreas = new Map();
+    this.overviewEntries = [];
     for (const feature of river.features)
       if (feature.geometry) this.addShape(feature, "赤水河");
     this.labelsDirty = true;
@@ -643,7 +646,10 @@ export class BattleScene {
     this.viewer.scene.requestRender();
   }
 
-  setSceneOverlays(scene = null) {    this.sceneOverlaySource.entities.removeAll();
+  setSceneOverlays(scene = null) {
+    this.sceneOverlaySource.entities.removeAll();
+    this.sceneLabels.clear();
+    this.sceneAreas.clear();
     if (!scene) {
       this.viewer.scene.requestRender();
       return;
@@ -655,7 +661,7 @@ export class BattleScene {
   }
 
   addSceneLabel(item) {
-    this.sceneOverlaySource.entities.add({
+    const entity = this.sceneOverlaySource.entities.add({
       position: this.position([item.lon, item.lat], 60),
       label: {
         text: item.text,
@@ -670,6 +676,8 @@ export class BattleScene {
         disableDepthTestDistance: Infinity,
       },
     });
+    if (item.id) this.sceneLabels.set(item.id, entity);
+    return entity;
   }
 
   addSceneLine(item) {
@@ -702,7 +710,7 @@ export class BattleScene {
 
   addSceneArea(item) {
     const ground = this.elevation(item.lon, item.lat);
-    this.sceneOverlaySource.entities.add({
+    const entity = this.sceneOverlaySource.entities.add({
       position: C.Cartesian3.fromDegrees(item.lon, item.lat, ground + 12),
       ellipse: {
         semiMajorAxis: item.radius || 6000,
@@ -714,6 +722,7 @@ export class BattleScene {
         outlineWidth: 2,
       },
     });
+    if (item.id) this.sceneAreas.set(item.id, entity);
     if (item.label) {
       const labelLat = item.lat + (item.radius || 6000) / 111000;
       this.sceneOverlaySource.entities.add({
@@ -723,6 +732,31 @@ export class BattleScene {
         }),
       });
     }
+  }
+
+  updateSceneLabel(id, data) {
+    const entity = this.sceneLabels.get(id);
+    if (!entity) return;
+    if (data.text !== undefined) entity.label.text = data.text;
+    if (data.color) entity.label.fillColor = css(data.color);
+    this.viewer.scene.requestRender();
+  }
+
+  resizeSceneArea(id, radius) {
+    const entity = this.sceneAreas.get(id);
+    if (!entity) return;
+    entity.ellipse.semiMajorAxis = radius;
+    entity.ellipse.semiMinorAxis = radius;
+    this.viewer.scene.requestRender();
+  }
+
+  focusOverviewStage(activeStage = null) {
+    for (const { stage, entity, color } of this.overviewEntries) {
+      const active = activeStage === null || stage === activeStage;
+      entity.polyline.material = css(color).withAlpha(active ? 0.9 : 0.16);
+      entity.polyline.width = active ? 4 : 2;
+    }
+    this.viewer.scene.requestRender();
   }
 
   setSceneLayerMask(hidden = []) {
@@ -736,6 +770,7 @@ export class BattleScene {
 
   setOverview(stages = null) {
     this.overviewSource.entities.removeAll();
+    this.overviewEntries = [];
     if (!stages) {
       this.viewer.scene.requestRender();
       return;
@@ -766,17 +801,17 @@ export class BattleScene {
         .sort((a, b) => b.length - a.length)
         .slice(0, 2)
         .forEach(({ line }) => {
-          this.overviewSource.entities.add({
+          const color = palette[stageIndex % palette.length];
+          const entity = this.overviewSource.entities.add({
             polyline: {
               positions: coordinates3D(smoothLine(snapLine(line))),
               width: 3.4,
               clampToGround: true,
               zIndex: 8,
-              material: css(palette[stageIndex % palette.length]).withAlpha(
-                0.82,
-              ),
+              material: css(color).withAlpha(0.82),
             },
           });
+          this.overviewEntries.push({ stage: stageIndex, entity, color });
         });
     });
     this.viewer.scene.requestRender();
