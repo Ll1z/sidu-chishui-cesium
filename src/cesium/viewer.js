@@ -82,6 +82,7 @@ export async function createViewer(
   );
 
   // 本地长征专题影像作为离线 / 关闭天地图时的回退，先加入，位于全球底图之下。
+  const localLayers = [];
   for (const raster of rasters) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
@@ -90,7 +91,7 @@ export async function createViewer(
         rectangle: C.Rectangle.fromDegrees(west, south, east, north),
       },
     );
-    viewer.imageryLayers.addImageryProvider(provider);
+    localLayers.push(viewer.imageryLayers.addImageryProvider(provider));
   }
 
   // 天地图全球影像覆盖本地影像；离线时瓦片加载失败，下层本地影像仍可见。
@@ -111,6 +112,17 @@ export async function createViewer(
   if (tianditu.labels)
     basemap.labels = viewer.imageryLayers.addImageryProvider(tianditu.labels);
   if (basemap.labels) basemap.labels.alpha = 0.78;
+
+  // 压低底图饱和度、略降亮度，让红色/蓝色战役路线成为视觉主体。
+  const grade = (layer) => {
+    if (!layer) return;
+    layer.saturation = 0.62;
+    layer.brightness = 0.9;
+    layer.contrast = 1.06;
+    layer.gamma = 1;
+  };
+  grade(basemap.imagery);
+  for (const layer of localLayers) grade(layer);
 
   return { viewer, basemap };
 }

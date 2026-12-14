@@ -48,16 +48,28 @@ Cesium 默认鼠标操作在本工程中保留：
 
 ## 分步战役推演
 
-四个阶段共 **15 个步骤**（一渡 4、二渡 4、三渡 3、四渡 4），数据在 `public/data/operations.json`：
+四个阶段共 **18 个步骤**（一渡 5、二渡 4、三渡 4、四渡 5），数据在 `public/data/operations.json`：
 
 - 每个步骤用 `dates` 精确匹配 GeoJSON 要素的 `日期` 字段；已校验四个阶段的所有路线日期都有归属，没有遗漏。
-- 只显示当前步骤的路线并播放箭头，其他步骤的路线隐藏，避免不同日期的行军方向同时铺在图上造成“时空压缩”。
+- 每一步还可以用 `categories` 只显示需要强调的图层（例如“威逼贵阳”只显示红军行动与敌军调动），避免无关路线干扰。
 - 每个步骤有独立的 `camera` 参数（中心、距离、俯仰、航向），切换步骤时相机平滑飞行；`◩` 在当前步骤的俯视/倾斜之间切换，`⌖` 回到当前步骤。
 - 底部“战役推演”控制台支持：上一步、播放/暂停、下一步、点击分段跳转、1×/1.5×/2× 倍速。
 - 键盘：`空格` 播放/暂停，`←` / `→` 上一步/下一步。
-- 右侧栏同步显示当前步骤的日期、地点、战术要点、战果和“史料依据”。
+- 右侧栏显示当前步骤的**战略意图、战术动作、红军/国民党军参战部队、战术要点、战果**，并附“史料依据”；下方可展开本渡全部步骤。
 
 推演遵循“史实优先”原则：步骤日期、地点、部队番号和战果参考中国军网、人民网等公开史料；**路线坐标沿用工程原有 GeoJSON**，按历史日期分步显示，不臆造新的部队或路线。详细来源见文末“史实依据”。
+
+## 视觉与资源呈现
+
+第二轮升级重点解决“资源朴素、效果一般”：
+
+- **底图色彩分级**：天地图与本地影像降低饱和度、略降亮度、提高对比度，让红色/蓝色战役路线成为视觉主体，同时保留卫星影像细节。
+- **路线光晕**：当前步骤的红军/国民党军行动线增加宽幅半透明光晕，箭头仍沿路线移动；防御线保持虚线细线。
+- **战役节点**：新增战斗、渡口、决策、目标四类 SVG 图标，预渲染为 canvas 纹理，避免部分浏览器直接加载无尺寸 SVG 出现黑块。
+- **类型化 UI**：每一步标注“决策 / 机动 / 战斗 / 渡河 / 追击 / 谋略 / 结局”，步骤卡、进度分段和步骤列表用不同色系区分。
+- **信息层次**：步骤卡显示标题、日期、地点、摘要和战略意图；侧栏用“战略意图 / 战术动作 / 参战部队 / 战果”分层展示。
+- **加载体验**：进入专题时显示“战场影像加载中”遮罩，底图就绪后淡出；高分屏继续按设备像素比渲染（最高 2x）。
+- **地图边框**：地图内圈加细金线边框，配合暗角，形成作战图版式。
 
 ## 全球底图与行政区划标注
 
@@ -125,6 +137,8 @@ src/
     layers.js              图层分类、配色、图例
   styles/
     main.css               全局样式（沿用原设计）
+  utils/
+    step-types.js          步骤类型 → 颜色/样式映射
 public/
   data/                    专题数据（campaign.json、operations.json、4 个阶段、地名、赤水河）
   terrain/                 本地高程栅格与 catalog.json
@@ -170,6 +184,8 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 | 推演控制台/步骤卡 | `src/components/OperationPlayer.vue`、`StepIntro.vue` |
 | 步骤状态、播放时钟、相机驱动 | `src/stores/battle-map.js`、`src/cesium/viewer.js` |
 | 路线按步骤重建、战役节点 | `src/cesium/battle-scene.js`、`src/cesium/route-animation.js` |
+| 地图色调、路线光晕、加载遮罩 | `src/cesium/viewer.js`、`src/cesium/battle-scene.js`、`src/styles/main.css` |
+| 步骤类型颜色/标签 | `src/utils/step-types.js`、`src/components/StepIntro.vue` |
 | 全球底图、行政区划注记、省级界线 | `src/cesium/tianditu.js`、`public/data/campaign.json` |
 | 行军路线、地名、河流 | `public/data/stage-1.geojson` 至 `stage-4.geojson`、`places.geojson`、`river.geojson` |
 | 箭头速度、间隔、大小 | `src/cesium/route-animation.js` 顶部的 `movement` |
@@ -184,7 +200,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 ## 数据与资源
 
 - **阶段**：一渡 1 月 29 日、二渡 2 月 18—21 日、三渡 3 月 16—17 日、四渡 3 月 21—22 日；`campaign.json` 的 `stages` 顺序即界面顺序，描述中成对的 `==` 表示加粗。
-- **分步推演**：`operations.json` 定义 4 个阶段、15 个步骤、5 条公开史料来源；步骤 `dates` 与 GeoJSON 的 `日期` 一一对应，`camera` 控制每一步的观察中心与俯仰。
+- **分步推演**：`operations.json` 定义 4 个阶段、18 个步骤、5 条公开史料来源；步骤 `dates` 与 GeoJSON 的 `日期` 一一对应，`categories` 控制本步显示的图层，`camera` 控制观察中心与俯仰，`type/intent/maneuver/red/blue` 供界面分层展示。
 - **要素**：6 个 GeoJSON 共 539 个 Feature；阶段数据由 ArcGIS 导出，坐标系 `EPSG:4490`，坐标顺序为经度、纬度。
 - **战役节点**：`public/assets/战役-战斗.svg`、`战役-渡口.svg`、`战役-决策.svg`、`战役-目标.svg`，在步骤中按地名点落到地图上；鲁班场使用公开地名坐标补充。
 - **地形**：1 个 2000×1540 的区域网格 + 6 个 300×260 的渡口/关隘局部网格（土城、元厚、太平、二郎、茅台、娄山关）。
@@ -220,7 +236,7 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 - 不要把 `viewer`、`battle`、Entity 等 Cesium 对象放进 `reactive()`；`shallowReactive` 只代理顶层字段。
 - 数据加载、场景创建都集中在 `src/stores/battle-map.js`；组件不直接操作 Cesium。
-- 推演步骤在 `public/data/operations.json`：步骤的 `dates` 必须与 GeoJSON 要素的 `日期` 字段一致，新增或调整路线日期后要同步步骤，否则该路线不会出现在推演中。
+- 推演步骤在 `public/data/operations.json`：步骤的 `dates` 必须与 GeoJSON 要素的 `日期` 字段一致；`categories` 控制本步显示的路线类别，`type`、`intent`、`maneuver`、`red`、`blue` 用于步骤卡和侧栏分层展示。新增或调整路线日期后要同步步骤，否则该路线不会出现在推演中。
 - `npm run build` 会先清空 `dist/`（`prebuild`），避免残留旧哈希文件。
 - 项目当前没有单元测试；UI 变更后请至少运行 `npm run build`，并在浏览器中检查封面、进入专题、切阶段、逐步播放、倍速/键盘、点选要素、图层开关和移动端面板。
 

@@ -30,6 +30,8 @@ const state = shallowReactive({
   panelOpen: false,
   northRotation: 0,
   error: "",
+  loadingMap: true,
+  mapReady: false,
   layerVisibility: {},
   basemapAvailable: false,
   basemap: { imagery: true, labels: true, boundaries: true },
@@ -47,6 +49,7 @@ let cleanups = [];
 let basemapLayers = null;
 let markerIndex = new Map();
 let stepLastTick = 0;
+let loadFallbackTimer = null;
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
 
@@ -212,6 +215,19 @@ function wire(viewer, battle) {
   const visibilityChange = () => battle.animation.refresh();
   document.addEventListener("visibilitychange", visibilityChange);
 
+  const tileProgress = (remaining) => {
+    if (state.mapReady) return;
+    if (remaining === 0) {
+      state.mapReady = true;
+      state.loadingMap = false;
+      if (loadFallbackTimer) {
+        clearTimeout(loadFallbackTimer);
+        loadFallbackTimer = null;
+      }
+    }
+  };
+  viewer.scene.globe.tileLoadProgressEvent.addEventListener(tileProgress);
+
   // 指北针随相机航向旋转；只在角度变化时写响应式状态。
   const north = () => {
     const heading = -viewer.camera.heading;
@@ -225,12 +241,17 @@ function wire(viewer, battle) {
     () => viewer.clock.onTick.removeEventListener(stepTick),
     () => document.removeEventListener("visibilitychange", visibilityChange),
     () => viewer.scene.preRender.removeEventListener(north),
+    () => viewer.scene.globe.tileLoadProgressEvent.removeEventListener(tileProgress),
   ];
 }
 
 async function doInit(container) {
   if (!container) throw new Error("缺少地图容器");
   state.error = "";
+  state.loadingMap = true;
+  state.mapReady = false;
+  if (loadFallbackTimer) clearTimeout(loadFallbackTimer);
+  loadFallbackTimer = null;
   const assets = await loadAssets();
   campaign = assets.campaign;
   state.stages = campaign.stages;
@@ -288,6 +309,11 @@ async function doInit(container) {
   };
   wire(viewer, battle);
   state.ready = true;
+  loadFallbackTimer = setTimeout(() => {
+    state.loadingMap = false;
+    state.mapReady = true;
+    loadFallbackTimer = null;
+  }, 12000);
 
   // 保留宿主平台可调用的场景和选章入口。
   window.chishuiScene = {
@@ -376,7 +402,10 @@ function goStep(index, animated = true, options = {}) {
   stepLastTick = 0;
   const step = steps[next];
   const activeDates = new Set(step.dates || []);
-  battle.setStep(activeDates);
+  const categories = Array.isArray(step.categories)
+    ? new Set(step.categories)
+    : null;
+  battle.setStep(activeDates, categories);
   battle.setStepMarkers(resolveMarkers(step.markers));
   if (!frameStep(viewer, step, state.tilted, animated))
     frameStage(viewer, battle.features, state.tilted, animated);
@@ -519,6 +548,10 @@ function togglePanel() {
 }
 
 function destroy() {
+  if (loadFallbackTimer) {
+    clearTimeout(loadFallbackTimer);
+    loadFallbackTimer = null;
+  }
   for (const off of cleanups.splice(0)) {
     try {
       off();

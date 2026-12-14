@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from "vue";
 import { useBattleMap } from "../stores/battle-map.js";
+import { stepTypeClass } from "../utils/step-types.js";
 
 const {
   state,
@@ -38,7 +39,9 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 <template>
   <div v-if="stageSteps.length" class="operation-player">
     <div class="op-meta">
-      <span class="op-kicker">战役推演 · {{ stepLabel }}</span>
+      <span class="op-kicker"
+        >战役推演 · {{ activeStep?.type }} · {{ stepLabel }}</span
+      >
       <strong>{{ activeStep?.title }}</strong>
       <span class="op-date">{{ activeStep?.date }}</span>
     </div>
@@ -91,10 +94,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         v-for="(step, index) in stageSteps"
         :key="step.id"
         class="op-seg"
-        :class="{
-          active: index === state.stepIndex,
-          done: index < state.stepIndex,
-        }"
+        :class="[
+          'type-' + stepTypeClass(step.type),
+          {
+            active: index === state.stepIndex,
+            done: index < state.stepIndex,
+          },
+        ]"
         :style="
           index === state.stepIndex
             ? { '--fill': stepProgress * 100 + '%' }

@@ -1,6 +1,7 @@
 <script setup>
 import { useBattleMap } from "../stores/battle-map.js";
 import { assetUrl } from "../cesium/assets.js";
+import { stepTypeClass } from "../utils/step-types.js";
 
 const {
   state,
@@ -8,6 +9,7 @@ const {
   stageOperation,
   activeStep,
   stepLabel,
+  stageSteps,
   summaryParts,
   layers,
   basemapItems,
@@ -18,7 +20,10 @@ const {
   toggleLayer,
   toggleBasemap,
   selectFeature,
+  seekStep,
 } = useBattleMap();
+
+const stepNumber = (index) => String(index + 1).padStart(2, "0");
 </script>
 
 <template>
@@ -40,7 +45,12 @@ const {
     </p>
     <section v-if="activeStep" class="step-detail">
       <div class="step-detail-head">
-        <span>当前步骤</span>
+        <span>
+          当前步骤 ·
+          <b :class="'type-' + stepTypeClass(activeStep.type)">
+            {{ activeStep.type }}
+          </b>
+        </span>
         <span>{{ stepLabel }}</span>
       </div>
       <h3>{{ activeStep.title }}</h3>
@@ -48,6 +58,27 @@ const {
         {{ activeStep.date }} · {{ activeStep.focus }}
       </p>
       <p>{{ activeStep.detail }}</p>
+      <div class="step-brief">
+        <p><b>战略意图</b>{{ activeStep.intent }}</p>
+        <p><b>战术动作</b>{{ activeStep.maneuver }}</p>
+      </div>
+      <div
+        v-if="activeStep.red?.length || activeStep.blue?.length"
+        class="step-units"
+      >
+        <span
+          v-for="unit in activeStep.red"
+          :key="'red-' + unit"
+          class="unit red"
+          >{{ unit }}</span
+        >
+        <span
+          v-for="unit in activeStep.blue"
+          :key="'blue-' + unit"
+          class="unit blue"
+          >{{ unit }}</span
+        >
+      </div>
       <div class="step-themes">
         <span v-for="theme in activeStep.themes" :key="theme">{{ theme }}</span>
       </div>
@@ -65,6 +96,27 @@ const {
           </a>
         </li>
       </ul>
+    </details>
+    <details v-if="stageSteps.length" class="step-nav" open>
+      <summary>本渡推演步骤</summary>
+      <ol>
+        <li
+          v-for="(item, index) in stageSteps"
+          :key="item.id"
+          :class="{ active: index === state.stepIndex }"
+        >
+          <button type="button" @click="seekStep(index)">
+            <span class="nav-index">{{ stepNumber(index) }}</span>
+            <span class="nav-copy">
+              <b>{{ item.title }}</b>
+              <small>{{ item.date }}</small>
+            </span>
+            <em :class="'type-' + stepTypeClass(item.type)">
+              {{ item.type }}
+            </em>
+          </button>
+        </li>
+      </ol>
     </details>
     <section v-if="selectedInfo" id="picked" aria-live="polite">
       <div>

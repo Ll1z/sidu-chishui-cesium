@@ -162,6 +162,21 @@ export class BattleScene {
           category,
         });
         if (style.arrow) {
+          const halo = this.addEntity(category, feature, {
+            polyline: {
+              positions: coordinates3D(line),
+              material: css(style.color).withAlpha(0.16),
+              width: baseWidth * 4.2,
+              clampToGround: true,
+              zIndex: 3,
+            },
+          });
+          this.routeEntries.push({
+            kind: "halo",
+            entity: halo,
+            date,
+            category,
+          });
           this.animation.add(line, category, style, entity, date);
           if (attributes.name) {
             const position = this.position(
@@ -247,7 +262,7 @@ export class BattleScene {
    * 按当前推演步骤重建路线：只添加当前步骤日期对应的线段，
    * 避免运行时对贴地折线切换 show 触发 Cesium GroundPolyline 批次问题。
    */
-  setStep(activeDates) {
+  setStep(activeDates, categories) {
     this.highlight(null);
     this.animation.clear();
     const kept = [];
@@ -269,7 +284,9 @@ export class BattleScene {
         !activeDates.has(feature.properties.日期)
       )
         continue;
-      this.addShape(feature, featureCategory(feature));
+      const category = featureCategory(feature);
+      if (categories && !categories.has(category)) continue;
+      this.addShape(feature, category);
     }
 
     for (const [category, group] of this.animation.groups)
@@ -281,7 +298,7 @@ export class BattleScene {
   }
 
   clearStep() {
-    this.setStep(null);
+    this.setStep(null, null);
   }
 
   setStepMarkers(markers = []) {

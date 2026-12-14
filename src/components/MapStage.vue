@@ -27,6 +27,12 @@ onBeforeUnmount(destroy);
 <template>
   <section class="maparea" aria-label="卫星影像与战役态势">
     <div id="map" ref="mapElement"></div>
+    <Transition name="map-loading">
+      <div v-if="state.loadingMap" class="map-loading" role="status" aria-live="polite">
+        <span class="map-loader" aria-hidden="true"></span>
+        <span>战场影像加载中</span>
+      </div>
+    </Transition>
     <div
       class="north"
       aria-hidden="true"
