@@ -1,6 +1,7 @@
 # AGENTS.md · 四渡赤水 Cesium/Vue 交互专题
 
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
+> 当前已完成/未完成与后续路线图：见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
 >
 > 给后续 agent / 开发者：先读本文件，再读 `README.md`。本项目是**历史战役交互地图**，不是普通 Web 页面；历史准确性、双模式交互和已有视觉规范优先于重构。
 
@@ -263,8 +264,9 @@ npm run build
 
 1. `AGENTS.md`（本文件）
 2. `README.md`：功能、视觉、数据、场景模式
-3. `src/stores/battle-map.js`：状态与交互主流程
-4. `src/cesium/battle-scene.js`：地图表现核心
-5. `public/data/operations.json` + `public/data/scenes.json`：内容数据
-6. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
-7. `src/cesium/viewer.js`：底图与相机
+3. `PROJECT_STATUS.md`：当前完成项、已知边界、下一阶段计划
+4. `src/stores/battle-map.js`：状态与交互主流程
+5. `src/cesium/battle-scene.js`：地图表现核心
+6. `public/data/operations.json` + `public/data/scenes.json`：内容数据
+7. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
+8. `src/cesium/viewer.js`：底图与相机
