@@ -41,6 +41,12 @@ const state = shallowReactive({
   stepElapsed: 0,
   stepDuration: 9000,
   stepSpeed: 1,
+  scenes: [],
+  sceneMode: false,
+  sceneIndex: 0,
+  scenePlaying: false,
+  sceneElapsed: 0,
+  sceneSpeed: 1,
 });
 
 let campaign = null;
@@ -51,6 +57,8 @@ let basemapLayers = null;
 let detailLayer = null;
 let markerIndex = new Map();
 let stepLastTick = 0;
+let sceneLastTick = 0;
+let sceneReturn = null;
 let loadFallbackTimer = null;
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
@@ -78,6 +86,23 @@ const stepProgress = computed(() =>
     ? Math.min(1, state.stepElapsed / state.stepDuration)
     : 0,
 );
+
+const activeScene = computed(
+  () => state.scenes[state.sceneIndex] ?? null,
+);
+
+const sceneCount = computed(() => state.scenes.length);
+
+const sceneProgress = computed(() => {
+  if (!activeScene.value) return 0;
+  return Math.min(1, state.sceneElapsed / (activeScene.value.duration || 1));
+});
+
+const sceneLabel = computed(() => {
+  if (!sceneCount.value) return "";
+  const pad = (value) => String(value).padStart(2, "0");
+  return pad(state.sceneIndex + 1) + " / " + pad(sceneCount.value);
+});
 
 const summaryParts = computed(() => {
   if (!activeStage.value) return [];
@@ -214,6 +239,35 @@ function wire(viewer, battle) {
   };
   viewer.clock.onTick.addEventListener(stepTick);
 
+  const sceneTick = () => {
+    if (
+      !state.sceneMode ||
+      !state.scenePlaying ||
+      document.hidden ||
+      state.loadingMap ||
+      !activeScene.value
+    ) {
+      sceneLastTick = 0;
+      return;
+    }
+    const now = performance.now();
+    if (!sceneLastTick) sceneLastTick = now;
+    const delta = Math.min(0.25, (now - sceneLastTick) / 1000);
+    sceneLastTick = now;
+    state.sceneElapsed += delta * 1000 * state.sceneSpeed;
+    if (state.sceneElapsed >= activeScene.value.duration) {
+      if (state.sceneIndex < state.scenes.length - 1) {
+        loadScene(state.sceneIndex + 1, true, { keepPlaying: true });
+      } else {
+        state.sceneElapsed = activeScene.value.duration;
+        state.scenePlaying = false;
+        sceneLastTick = 0;
+      }
+    }
+    viewer.scene.requestRender();
+  };
+  viewer.clock.onTick.addEventListener(sceneTick);
+
   const visibilityChange = () => battle.animation.refresh();
   document.addEventListener("visibilitychange", visibilityChange);
 
@@ -241,6 +295,7 @@ function wire(viewer, battle) {
   cleanups = [
     () => viewer.clock.onTick.removeEventListener(tick),
     () => viewer.clock.onTick.removeEventListener(stepTick),
+    () => viewer.clock.onTick.removeEventListener(sceneTick),
     () => document.removeEventListener("visibilitychange", visibilityChange),
     () => viewer.scene.preRender.removeEventListener(north),
     () => viewer.scene.globe.tileLoadProgressEvent.removeEventListener(tileProgress),
@@ -260,6 +315,11 @@ async function doInit(container) {
   state.operationStages = campaign.operations?.stages ?? [];
   state.sources = campaign.operations?.sources ?? [];
   state.balance = campaign.operations?.balance ?? null;
+  state.scenes = campaign.scenes?.scenes ?? [];
+  state.sceneMode = false;
+  state.sceneIndex = 0;
+  state.scenePlaying = false;
+  state.sceneElapsed = 0;
   markerIndex = new Map();
   for (const feature of [
     ...campaign.shared.features,
@@ -330,6 +390,9 @@ async function doInit(container) {
     battle,
     loadStage,
     goStep,
+    goScene: loadScene,
+    enterSceneMode,
+    exitSceneMode,
     state,
     basemap: basemapLayers,
   };
@@ -440,6 +503,147 @@ function toggleStepPlay() {
   state.viewer?.scene.requestRender();
 }
 
+/**
+ * 场景演示：按 FILE 的 15 个镜头播放。
+ * 与步骤推演共用同一张地图，但关闭步骤 UI，使用场景镜头、场景标注和可选高程夸张。
+ */
+function loadScene(index, animated = true, options = {}) {
+  const battle = state.battle;
+  const viewer = state.viewer;
+  if (!battle || !viewer || !state.scenes.length) return;
+  const next = Math.max(0, Math.min(index, state.scenes.length - 1));
+  const scene = state.scenes[next];
+  if (scene.stage !== state.activeIndex || !battle.features.length)
+    loadStage(scene.stage, false);
+  else goStep(scene.step, false);
+  state.sceneMode = true;
+  state.sceneIndex = next;
+  state.sceneElapsed = 0;
+  state.scenePlaying = Boolean(options.keepPlaying ?? true);
+  state.stepPlaying = false;
+  stepLastTick = 0;
+  sceneLastTick = 0;
+  state.panelOpen = false;
+  battle.setSceneMode(true);
+  if (detailLayer) detailLayer.show = scene.detailBase !== false;
+  if (scene.categories) {
+    const step = state.operationStages[scene.stage]?.steps?.[scene.step];
+    if (step)
+      battle.setStep(new Set(step.dates || []), new Set(scene.categories));
+  }
+  const hiddenLayers = scene.hideAllLayers
+    ? layerLegend.map(([name]) => name)
+    : scene.hidePointLayers
+      ? ["地名", "渡口与关隘"]
+      : [];
+  if (scene.hideAssembly)
+    hiddenLayers.push("红军集结地域", "国民党军集结地域");
+  battle.setSceneLayerMask(hiddenLayers);
+  if (scene.hideRoutes) battle.setStep(new Set(), new Set());
+  if (scene.hideMarkers) {
+    battle.setStepMarkers([]);
+  } else {
+    const step = state.operationStages[scene.stage]?.steps?.[scene.step];
+    if (step)
+      battle.setStepMarkers(resolveMarkers(step.markers), {
+        ...step,
+        battleArea: null,
+        annotations: [],
+        intentArrow: null,
+      });
+  }
+  battle.setOverview(
+    scene.overview
+      ? campaign.stages.map((item) => item.collection.features)
+      : null,
+  );
+  battle.setSceneOverlays(scene);
+  if ("verticalExaggeration" in viewer.scene)
+    viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
+  if (!frameStep(viewer, scene, true, animated))
+    frameStage(viewer, battle.features, true, animated);
+  selectFeature(null);
+  viewer.scene.requestRender();
+}
+
+function enterSceneMode(index = 0) {
+  if (!state.ready || !state.scenes.length) return;
+  if (!state.sceneMode) {
+    sceneReturn = {
+      stage: state.activeIndex,
+      step: state.stepIndex,
+    };
+  }
+  state.sceneMode = true;
+  state.stepPlaying = false;
+  stepLastTick = 0;
+  loadScene(index, true, { keepPlaying: true });
+}
+
+function exitSceneMode() {
+  if (!state.battle || !state.viewer) return;
+  state.sceneMode = false;
+  state.scenePlaying = false;
+  sceneLastTick = 0;
+  state.battle.setSceneMode(false);
+  state.battle.setSceneLayerMask([]);
+  if (detailLayer) detailLayer.show = true;
+  state.battle.setSceneOverlays(null);
+  state.battle.setOverview(null);
+  if ("verticalExaggeration" in state.viewer.scene)
+    state.viewer.scene.verticalExaggeration = 1;
+  const target = sceneReturn || {
+    stage: state.activeIndex,
+    step: state.stepIndex,
+  };
+  sceneReturn = null;
+  loadStage(target.stage, false);
+  goStep(target.step, false);
+}
+
+function nextScene() {
+  if (!state.sceneMode) return;
+  if (state.sceneIndex < state.scenes.length - 1)
+    loadScene(state.sceneIndex + 1, true, { keepPlaying: true });
+  else {
+    state.scenePlaying = false;
+    sceneLastTick = 0;
+  }
+}
+
+function prevScene() {
+  if (!state.sceneMode || state.sceneIndex <= 0) return;
+  loadScene(state.sceneIndex - 1, true, { keepPlaying: state.scenePlaying });
+}
+
+function seekScene(index) {
+  if (!state.sceneMode) return;
+  loadScene(index, true, { keepPlaying: state.scenePlaying });
+}
+
+function toggleScenePlay() {
+  if (!state.sceneMode || !state.scenes.length) return;
+  if (state.scenePlaying) {
+    state.scenePlaying = false;
+    sceneLastTick = 0;
+    return;
+  }
+  const duration = state.scenes[state.sceneIndex]?.duration || 0;
+  if (
+    state.sceneIndex === state.scenes.length - 1 &&
+    state.sceneElapsed >= duration
+  )
+    loadScene(0, true, { keepPlaying: true });
+  state.scenePlaying = true;
+  sceneLastTick = 0;
+  state.viewer?.scene.requestRender();
+}
+
+function cycleSceneSpeed() {
+  state.sceneSpeed =
+    state.sceneSpeed === 1 ? 1.5 : state.sceneSpeed === 1.5 ? 2 : 1;
+}
+
 function nextStep() {
   if (state.stepIndex < stageSteps.value.length - 1)
     goStep(state.stepIndex + 1, true);
@@ -463,7 +667,11 @@ function enter() {
   if (!state.ready || !viewer || !battle) return;
   state.entered = true;
   state.stepPlaying = false;
+  state.sceneMode = false;
+  state.scenePlaying = false;
   battle.animation.open = true;
+  if ("verticalExaggeration" in viewer.scene)
+    viewer.scene.verticalExaggeration = 1;
   viewer.resize();
   loadStage(0, false);
 }
@@ -472,8 +680,18 @@ function back() {
   state.entered = false;
   state.panelOpen = false;
   state.stepPlaying = false;
+  state.sceneMode = false;
+  state.scenePlaying = false;
+  sceneLastTick = 0;
   stepLastTick = 0;
   if (!state.battle) return;
+  state.battle.setSceneMode(false);
+  state.battle.setSceneLayerMask([]);
+  if (detailLayer) detailLayer.show = true;
+  state.battle.setSceneOverlays(null);
+  state.battle.setOverview(null);
+  if ("verticalExaggeration" in state.viewer.scene)
+    state.viewer.scene.verticalExaggeration = 1;
   state.battle.animation.open = false;
   state.battle.animation.refresh();
 }
@@ -581,8 +799,12 @@ function destroy() {
   state.operationStages = [];
   state.sources = [];
   state.balance = null;
+  state.scenes = [];
+  state.sceneMode = false;
+  state.scenePlaying = false;
   state.stepIndex = 0;
   stepLastTick = 0;
+  sceneLastTick = 0;
   markerIndex = new Map();
   basemapLayers = null;
   detailLayer = null;
@@ -600,6 +822,10 @@ export function useBattleMap() {
     stepCount,
     stepLabel,
     stepProgress,
+    activeScene,
+    sceneCount,
+    sceneProgress,
+    sceneLabel,
     summaryParts,
     layers,
     basemapItems,
@@ -618,6 +844,14 @@ export function useBattleMap() {
     prevStep,
     seekStep,
     cycleStepSpeed,
+    loadScene,
+    enterSceneMode,
+    exitSceneMode,
+    nextScene,
+    prevScene,
+    seekScene,
+    toggleScenePlay,
+    cycleSceneSpeed,
     selectFeature,
     toggleLayer,
     toggleBasemap,

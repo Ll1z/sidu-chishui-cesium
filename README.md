@@ -59,6 +59,37 @@ Cesium 默认鼠标操作在本工程中保留：
 
 推演遵循“史实优先”原则：步骤日期、地点、部队番号和战果参考中国军网、人民网等公开史料；**路线坐标沿用工程原有 GeoJSON**，按历史日期分步显示，不臆造新的部队或路线。详细来源见文末“史实依据”。
 
+## 场景演示（15 场景）
+
+FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不是视频播放器：
+
+- 顶部“场景演示”进入，退出后回到 23 步推演。
+- 15 个场景共约 3 分 34 秒，支持播放/暂停、上一场/下一场、点击分段跳转、1×/1.5×/2× 倍速。
+- 键盘：`空格` 播放/暂停，`←` / `→` 上一场/下一场，`Esc` 退出场景。
+- 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
+- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers` 等字段。
+
+场景内容对应 FILE 的 15 镜：
+
+| 镜号 | 场景 | 对应现有内容 |
+|---|---|---|
+| S01 | 山河为证：全球→川黔滇→赤水河 | 地形/水系总览 |
+| S02 | 渡口是这条河的结 | 523 km / 1550 m 数据条、三个代表渡口 |
+| S03–S04 | 青杠坡葫芦谷地、4→8 个团 | 土城青杠坡步骤 |
+| S05 | 一渡：土城、元厚 | 一渡赤水步骤 |
+| S06–S08 | 二渡三渡口、二郎滩背水、三路东渡 | 二渡步骤 |
+| S09 | 娄山关：一线隘口 | 娄山关步骤 |
+| S10 | 茅台三座浮桥 | 茅台三渡步骤 |
+| S11 | 古蔺隐蔽、佯动 | 诱敌西进步骤 |
+| S12 | 四渡旧渡口 | 四渡赤水步骤 |
+| S13 | 鸭溪—白腊坎谷地通道 | 南下乌江步骤 |
+| S14 | 四次路线总览 | 各阶段红军主路线汇总 |
+| S15 | 读懂山河 | 总结与平台收束 |
+
+当前场景模式的第一版重点是：场景镜头、高程夸张、场景说明、数据条、关键点位/路线/区域标注、15 段进度控制。配音、SRT、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
+
+场景镜头和高程按 `scenes.json` 调整，例如 `detailBase:false` 的远景场景切换到区域底图，`hideAssembly` 隐藏普通集结地域，`overview:true` 用简化主路线做四次路线总览。
+
 ## 视觉与资源呈现
 
 第二轮升级重点解决“资源朴素、效果一般”：
@@ -113,6 +144,8 @@ src/
     MapStage.vue           地图容器、指北针、地图工具、移动端面板按钮
     StepIntro.vue          当前步骤标题/日期/摘要卡
     OperationPlayer.vue    推演播放、步骤跳转、倍速控制台
+    SceneIntro.vue         场景标题/说明/数据条
+    ScenePlayer.vue        15 场景播放、跳转、倍速、退出场景
     InfoRail.vue           阶段说明、当前步骤、要素详情、行军动画、图层图例
     StageTimeline.vue      底部四阶段时间轴
   stores/
@@ -134,7 +167,7 @@ src/
   utils/
     step-types.js          步骤类型 → 颜色/样式映射
 public/
-  data/                    专题数据（campaign.json、operations.json、4 个阶段、地名、赤水河）
+  data/                    专题数据（campaign.json、operations.json、scenes.json、4 个阶段、地名、赤水河）
   terrain/                 本地高程栅格与 catalog.json
   assets/                  影像、图例、箭头、战役节点图标、封面
   vendor/Cesium/           CesiumJS 发行版及许可
@@ -149,7 +182,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 1. **Cesium 先于 Vue**：`src/main.js` 先调用 `loadCesium()`（`src/cesium/loader.js`）注入 `Widgets/widgets.css` 与 `Cesium.js`，成功后再动态 `import('./App.vue')`。这样所有 `src/cesium/*` 模块在求值时都能拿到 `window.Cesium`，同时 Cesium 不进入 Vite 的模块图，Workers/Assets 仍按 `CESIUM_BASE_URL` 从 `public/vendor/Cesium/` 原样加载。
 2. **状态与引擎分离**：`battle-map.js` 用 `shallowReactive` 保存 `viewer`、`battle`、阶段索引、图层可见性、选中要素等；Cesium 原生对象只放在顶层，避免被 Vue 深度代理。组件只读 `state` 并调用 `enter / goStage / toggleLayer / ...` 等动作。
 3. **资源路径**：`assetUrl()` 以 `document.baseURI` 为基准；`vite.config.js` 的 `base: './'` 与 `build.assetsDir: 'static'` 保证构建产物可放在任意子目录，且不与 `public/assets` 重名。
-4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, goStep, state, basemap }`，方便在控制台检查或由宿主平台调用；`goStep(index)` 可直接切换推演步骤，`basemap` 中包含天地图影像、注记和界线图层对象。
+4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, goStep, goScene, enterSceneMode, exitSceneMode, state, basemap }`，方便在控制台检查或由宿主平台调用；`goStep(index)` 切换推演步骤，`goScene(index)` 切换场景镜头，`basemap` 中包含天地图影像、注记和界线图层对象。
 
 ## 从原生版迁移的对应关系
 
@@ -175,6 +208,10 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 | 初始选章、封面、整体交互 | `src/App.vue`、`src/stores/battle-map.js` |
 | 阶段标题、日期、简介、影像范围、天地图配置 | `public/data/campaign.json` |
 | 分步推演步骤、相机、节点、史料 | `public/data/operations.json` |
+| 15 场景镜头、高程、场景标注 | `public/data/scenes.json` |
+| 场景卡/场景控制台 | `src/components/SceneIntro.vue`、`ScenePlayer.vue` |
+| 场景模式状态、自动播放 | `src/stores/battle-map.js` |
+| 场景标注/路线总览 | `src/cesium/battle-scene.js` 的 `setSceneOverlays`、`setOverview` |
 | 推演控制台/步骤卡 | `src/components/OperationPlayer.vue`、`StepIntro.vue` |
 | 步骤状态、播放时钟、相机驱动 | `src/stores/battle-map.js`、`src/cesium/viewer.js` |
 | 路线按步骤重建、战役节点 | `src/cesium/battle-scene.js`、`src/cesium/route-animation.js` |
@@ -195,6 +232,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 
 - **阶段**：一渡 1 月 29 日、二渡 2 月 18—21 日、三渡 3 月 16—17 日、四渡 3 月 21—22 日；`campaign.json` 的 `stages` 顺序即界面顺序，描述中成对的 `==` 表示加粗。
 - **分步推演**：`operations.json` 定义 4 个阶段、23 个步骤、5 条公开史料来源；步骤 `dates` 与 GeoJSON 的 `日期` 一一对应，`categories` 控制本步显示的图层，`camera` 控制观察中心与俯仰，`type/intent/maneuver/red/blue` 供界面分层展示，`balance` 提供兵力对比。
+- **场景演示**：`scenes.json` 定义 15 个场景的 `camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`overview` 等参数；场景镜头、标注与覆盖层由 store 和 `BattleScene` 共同驱动。
 - **态势注记**：`phases` 是侧栏战斗进程；`intentArrow` 是金色虚线战略意图；`battleArea` 是交战地域环；`annotations` 是“正面突击 / 迂回包抄 / 阻援”等战术文字。意图箭头和交战地域均为示意性辅助标注，不是重新测绘的路线。
 - **节点注记**：每个步骤的 `markers[].note` 为该步骤专属的时间/行动提示，避免跨步骤复用错误日期。
 - **要素**：6 个 GeoJSON 共 539 个 Feature；阶段数据由 ArcGIS 导出，坐标系 `EPSG:4490`，坐标顺序为经度、纬度。
@@ -226,7 +264,7 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 ## 嵌入已有球平台
 
-`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage`、`goStep`、`basemap` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)` 与 `setStep(activeDates)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
+`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage`、`goStep`、`goScene`、`enterSceneMode`、`exitSceneMode`、`basemap` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)` 与 `setStep(activeDates)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
 
 注意：`src/cesium/*` 依赖全局 `Cesium`。接入宿主时，确保在模块求值前已经加载 CesiumJS，或把 `const C = window.Cesium` 改为宿主注入。
 

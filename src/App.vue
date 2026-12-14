@@ -25,15 +25,15 @@ watch(
   <CoverView v-if="!state.entered" :ready="state.ready" @enter="enter" />
   <div
     class="app"
-    :class="{ 'panel-open': state.panelOpen }"
+    :class="{ 'panel-open': state.panelOpen, 'scene-mode': state.sceneMode }"
     :inert="!state.entered"
   >
     <AppHeader @back="back" />
     <main>
       <MapStage />
-      <InfoRail />
+      <InfoRail v-if="!state.sceneMode" />
     </main>
-    <StageTimeline />
+    <StageTimeline v-if="!state.sceneMode" />
   </div>
   <div v-if="state.error" id="error" role="alert">{{ state.error }}</div>
 </template>

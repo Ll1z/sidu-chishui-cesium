@@ -99,6 +99,7 @@ export class BattleScene {
     this.animation = new RouteAnimation(viewer, terrain.elevation, icons);
     this.markerIcons = markerIcons;
     this.areaMaterials = createAreaMaterials();
+    this.sceneMode = false;
     this.layers = new Map();
     this.features = [];
     this.labelEntries = [];
@@ -114,6 +115,10 @@ export class BattleScene {
     this.routeLabelNames = new Set();
     this.stepMarkerSource = new C.CustomDataSource("战役节点");
     viewer.dataSources.add(this.stepMarkerSource);
+    this.sceneOverlaySource = new C.CustomDataSource("场景标注");
+    viewer.dataSources.add(this.sceneOverlaySource);
+    this.overviewSource = new C.CustomDataSource("四次路线总览");
+    viewer.dataSources.add(this.overviewSource);
     for (const feature of river.features)
       if (feature.geometry) this.addShape(feature, "赤水河");
     this.labelsDirty = true;
@@ -477,7 +482,7 @@ export class BattleScene {
       const labelText = hasPlaceLabel
         ? ""
         : [marker.label || marker.name, note].filter(Boolean).join("\n");
-      if (labelText) {
+      if (!this.sceneMode && labelText) {
         graphics.label = {
           text: labelText,
           font: hasPlaceLabel
@@ -627,6 +632,150 @@ export class BattleScene {
       this.viewer.scene.requestRender();
   }
 
+  setSceneMode(active) {
+    this.sceneMode = Boolean(active);
+    this.labelsDirty = true;
+    if (this.sceneMode) {
+      for (const entry of this.labelEntries) entry.entity.label.show = false;
+    } else {
+      this.positionLabels();
+    }
+    this.viewer.scene.requestRender();
+  }
+
+  setSceneOverlays(scene = null) {    this.sceneOverlaySource.entities.removeAll();
+    if (!scene) {
+      this.viewer.scene.requestRender();
+      return;
+    }
+    for (const item of scene.labels || []) {
+      this.sceneOverlaySource.entities.add({
+        position: this.position([item.lon, item.lat], 60),
+        label: {
+          text: item.text,
+          font: `bold ${item.size || 15}px Microsoft YaHei, sans-serif`,
+          fillColor: css(item.color || "#f0d28a"),
+          showBackground: true,
+          backgroundColor: css("#1c2119").withAlpha(0.68),
+          backgroundPadding: new C.Cartesian2(7, 4),
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.CENTER,
+          pixelOffset: new C.Cartesian2(item.offsetX || 0, item.offsetY || 0),
+          disableDepthTestDistance: Infinity,
+        },
+      });
+    }
+    for (const item of scene.lines || []) {
+      const points = item.points || [];
+      if (points.length < 2) continue;
+      this.sceneOverlaySource.entities.add({
+        polyline: {
+          positions: coordinates3D(points),
+          width: item.width || 3,
+          clampToGround: true,
+          zIndex: 9,
+          material: item.dash
+            ? new C.PolylineDashMaterialProperty({
+                color: css(item.color || "#e0b96e"),
+                dashLength: 14,
+              })
+            : css(item.color || "#e0b96e"),
+        },
+      });
+      if (item.label) {
+        const middle = points[Math.floor((points.length - 1) / 2)];
+        this.sceneOverlaySource.entities.add({
+          position: this.position(middle, 55),
+          label: this.overlayLabel(item.label, item.color || "#f0d28a", {
+            offsetY: 10,
+          }),
+        });
+      }
+    }
+    for (const item of scene.areas || []) {
+      const ground = this.elevation(item.lon, item.lat);
+      this.sceneOverlaySource.entities.add({
+        position: C.Cartesian3.fromDegrees(item.lon, item.lat, ground + 12),
+        ellipse: {
+          semiMajorAxis: item.radius || 6000,
+          semiMinorAxis: item.radius || 6000,
+          height: ground + 5,
+          material: css(item.color || "#e0b14f").withAlpha(0.1),
+          outline: true,
+          outlineColor: css(item.color || "#e0b14f").withAlpha(0.7),
+          outlineWidth: 2,
+        },
+      });
+      if (item.label) {
+        const labelLat = item.lat + (item.radius || 6000) / 111000;
+        this.sceneOverlaySource.entities.add({
+          position: this.position([item.lon, labelLat], 45),
+          label: this.overlayLabel(item.label, item.color || "#f0d28a", {
+            offsetY: 2,
+          }),
+        });
+      }
+    }
+    this.viewer.scene.requestRender();
+  }
+
+  setSceneLayerMask(hidden = []) {
+    const hiddenSet = new Set(hidden);
+    for (const [name, source] of this.layers) {
+      source.show = name === "赤水河" || !hiddenSet.has(name);
+    }
+    this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+
+  setOverview(stages = null) {
+    this.overviewSource.entities.removeAll();
+    if (!stages) {
+      this.viewer.scene.requestRender();
+      return;
+    }
+    const palette = ["#e0815f", "#e0b14f", "#8fb7d8", "#c9a6e0"];
+    const redCategories = new Set(["红军行动方向"]);
+    stages.forEach((features, stageIndex) => {
+      const candidates = [];
+      for (const feature of features) {
+        const type = feature.geometry?.type;
+        if (!type?.endsWith("LineString")) continue;
+        const category = featureCategory(feature);
+        if (!redCategories.has(category)) continue;
+        for (const line of type === "LineString"
+          ? [feature.geometry.coordinates]
+          : feature.geometry.coordinates) {
+          if (line.length < 2) continue;
+          let length = 0;
+          for (let i = 1; i < line.length; i += 1) {
+            const dx = (line[i][0] - line[i - 1][0]) * 102000;
+            const dy = (line[i][1] - line[i - 1][1]) * 111000;
+            length += Math.hypot(dx, dy);
+          }
+          candidates.push({ line, length });
+        }
+      }
+      candidates
+        .sort((a, b) => b.length - a.length)
+        .slice(0, 2)
+        .forEach(({ line }) => {
+          this.overviewSource.entities.add({
+            polyline: {
+              positions: coordinates3D(smoothLine(snapLine(line))),
+              width: 3.4,
+              clampToGround: true,
+              zIndex: 8,
+              material: css(palette[stageIndex % palette.length]).withAlpha(
+                0.82,
+              ),
+            },
+          });
+        });
+    });
+    this.viewer.scene.requestRender();
+  }
+
   toggle(category, visible) {
     this.layers.get(category).show = visible;
     const arrows = this.animation.groups.get(category);
@@ -640,6 +789,16 @@ export class BattleScene {
     const boxes = [];
     let changed = false;
     const { scene } = this.viewer;
+    if (this.sceneMode) {
+      for (const { entity } of this.labelEntries) {
+        if (entity.label?.show?.getValue?.() !== false) {
+          entity.label.show = false;
+          changed = true;
+        }
+      }
+      if (changed) scene.requestRender();
+      return;
+    }
     for (const { entity, category, position, text } of this.labelEntries) {
       const screen = scene.cartesianToCanvasCoordinates(position);
       let show = false;

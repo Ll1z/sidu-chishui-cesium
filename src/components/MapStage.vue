@@ -2,7 +2,9 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useBattleMap } from "../stores/battle-map.js";
 import StepIntro from "./StepIntro.vue";
+import SceneIntro from "./SceneIntro.vue";
 import OperationPlayer from "./OperationPlayer.vue";
+import ScenePlayer from "./ScenePlayer.vue";
 
 const {
   state,
@@ -40,7 +42,8 @@ onBeforeUnmount(destroy);
     >
       N<span>▲</span>
     </div>
-    <StepIntro />
+    <StepIntro v-if="!state.sceneMode" />
+    <SceneIntro v-if="state.sceneMode" />
     <div class="map-tools">
       <button
         id="reset"
@@ -72,6 +75,7 @@ onBeforeUnmount(destroy);
     >
       图例与详情
     </button>
-    <OperationPlayer />
+    <OperationPlayer v-if="!state.sceneMode" />
+    <ScenePlayer v-if="state.sceneMode" />
   </section>
 </template>
