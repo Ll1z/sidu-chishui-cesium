@@ -88,6 +88,15 @@ const forceWidth = (value) => {
         <p><b>战略意图</b>{{ activeStep.intent }}</p>
         <p><b>战术动作</b>{{ activeStep.maneuver }}</p>
       </div>
+      <ol v-if="activeStep.phases?.length" class="step-phases">
+        <li v-for="(phase, index) in activeStep.phases" :key="index">
+          <span class="phase-dot"></span>
+          <div>
+            <b>{{ phase.label }}</b>
+            <p>{{ phase.text }}</p>
+          </div>
+        </li>
+      </ol>
       <div
         v-if="activeStep.red?.length || activeStep.blue?.length"
         class="step-units"

@@ -358,7 +358,8 @@ function loadStage(index, animated = true) {
   const stage = campaign.stages[index];
   if (!stage) return;
 
-  // 各阶段文件保留了共享地名的副本；同名同类型同坐标时显示阶段版本。
+  // 共享地名是校正后的权威坐标；阶段文件里的同名点多为旧副本，
+  // 按“名称 + 类别 + 类型”去重，避免同一地名出现两份错位标签。
   const locations = new Map();
   const shapes = [];
   for (const feature of [
@@ -371,12 +372,11 @@ function loadStage(index, animated = true) {
       continue;
     }
     const key = JSON.stringify([
-      feature.geometry.coordinates,
       feature.properties?.name,
       featureCategory(feature),
       feature.properties?.type,
     ]);
-    locations.set(key, feature);
+    if (!locations.has(key)) locations.set(key, feature);
   }
 
   battle.setStage([...locations.values(), ...shapes]);
@@ -416,7 +416,7 @@ function goStep(index, animated = true, options = {}) {
     : null;
   if (detailLayer) detailLayer.show = step.detailBase !== false;
   battle.setStep(activeDates, categories);
-  battle.setStepMarkers(resolveMarkers(step.markers));
+  battle.setStepMarkers(resolveMarkers(step.markers), step);
   if (!frameStep(viewer, step, state.tilted, animated))
     frameStage(viewer, battle.features, state.tilted, animated);
   selectFeature(null);

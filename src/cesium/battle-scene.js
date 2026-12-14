@@ -32,7 +32,7 @@ const SNAP_POINTS = [
 
 function snapEndpoint(point) {
   let best = null;
-  let bestDistance = 0.06;
+  let bestDistance = 0.1;
   const [lon, lat] = point;
   for (const [, target] of SNAP_POINTS) {
     const distance = Math.hypot(
@@ -436,7 +436,7 @@ export class BattleScene {
     this.setStep(null, null);
   }
 
-  setStepMarkers(markers = []) {
+  setStepMarkers(markers = [], step = {}) {
     this.stepMarkerSource.entities.removeAll();
     const icons = {
       battle: "战役-战斗",
@@ -475,7 +475,7 @@ export class BattleScene {
         },
       };
       const labelText = hasPlaceLabel
-        ? note
+        ? ""
         : [marker.label || marker.name, note].filter(Boolean).join("\n");
       if (labelText) {
         graphics.label = {
@@ -495,7 +495,136 @@ export class BattleScene {
       }
       this.stepMarkerSource.entities.add(graphics);
     }
+    this.renderStepOverlays(step);
     this.viewer.scene.requestRender();
+  }
+
+  overlayLabel(text, color, options = {}) {
+    return {
+      text,
+      font: "bold 11px Microsoft YaHei, sans-serif",
+      fillColor: css(color),
+      showBackground: true,
+      backgroundColor: css("#201b13").withAlpha(0.7),
+      backgroundPadding: new C.Cartesian2(6, 3),
+      horizontalOrigin: C.HorizontalOrigin.CENTER,
+      verticalOrigin: C.VerticalOrigin.BOTTOM,
+      pixelOffset: new C.Cartesian2(options.offsetX ?? 0, options.offsetY ?? -6),
+      disableDepthTestDistance: Infinity,
+    };
+  }
+
+  renderStepOverlays(step) {
+    if (step.battleArea) {
+      const area = step.battleArea;
+      const ground = this.elevation(area.lon, area.lat);
+      this.stepMarkerSource.entities.add({
+        position: C.Cartesian3.fromDegrees(area.lon, area.lat, ground + 10),
+        ellipse: {
+          semiMajorAxis: area.radius,
+          semiMinorAxis: area.radius,
+          height: ground + 4,
+          material: css("#c95137").withAlpha(0.045),
+          outline: true,
+          outlineColor: css("#c95137").withAlpha(0.55),
+          outlineWidth: 2,
+        },
+      });
+    }
+
+    if (step.intentArrow) {
+      const intent = step.intentArrow;
+      const positions = coordinates3D([intent.from, intent.to]);
+      this.stepMarkerSource.entities.add({
+        polyline: {
+          positions,
+          width: 7,
+          clampToGround: true,
+          zIndex: 6,
+          material: css("#2a2117").withAlpha(0.18),
+        },
+      });
+      this.stepMarkerSource.entities.add({
+        polyline: {
+          positions,
+          width: 3.5,
+          clampToGround: true,
+          zIndex: 7,
+          material: new C.PolylineDashMaterialProperty({
+            color: css("#e0b96e"),
+            dashLength: 12,
+          }),
+        },
+      });
+
+      // 用两段短折线画 V 形箭头，避免 PolylineArrow 在贴地长线上过细。
+      const [toLon, toLat] = intent.to;
+      const [fromLon, fromLat] = intent.from;
+      const angle = Math.atan2(
+        (fromLon - toLon) * Math.cos((toLat * Math.PI) / 180),
+        fromLat - toLat,
+      );
+      const arrowPoints = [];
+      for (const side of [-1, 1]) {
+        const direction = angle + side * 0.42;
+        const length = 0.02;
+        arrowPoints.push([
+          toLon + (Math.sin(direction) * length) / Math.cos((toLat * Math.PI) / 180),
+          toLat + Math.cos(direction) * length,
+        ]);
+      }
+      for (const point of arrowPoints) {
+        this.stepMarkerSource.entities.add({
+          polyline: {
+            positions: coordinates3D([intent.to, point]),
+            width: 4,
+            clampToGround: true,
+            zIndex: 8,
+            material: css("#e0b96e"),
+          },
+        });
+      }
+      this.stepMarkerSource.entities.add({
+        position: this.position(intent.to, 28),
+        point: {
+          pixelSize: 6,
+          color: css("#f0d28a"),
+          outlineColor: css("#2a2117"),
+          outlineWidth: 2,
+          disableDepthTestDistance: Infinity,
+        },
+      });
+
+      const labelPosition =
+        intent.labelPosition || [
+          (intent.from[0] + intent.to[0]) / 2,
+          (intent.from[1] + intent.to[1]) / 2,
+        ];
+      this.stepMarkerSource.entities.add({
+        position: this.position(labelPosition, 40),
+        label: this.overlayLabel(intent.label, "#e8c887", { offsetY: 8 }),
+      });
+    }
+
+    for (const annotation of step.annotations || []) {
+      this.stepMarkerSource.entities.add({
+        position: this.position([annotation.lon, annotation.lat], 36),
+        point: {
+          pixelSize: 5,
+          color: css("#f0d28a"),
+          outlineColor: css("#2a2117"),
+          outlineWidth: 2,
+          disableDepthTestDistance: Infinity,
+        },
+        label: this.overlayLabel(annotation.text, "#f0d28a", {
+          offsetX: annotation.offsetX ?? 0,
+          offsetY: annotation.offsetY ?? -6,
+        }),
+      });
+    }
+
+    if (step.annotations?.length || step.intentArrow || step.battleArea)
+      this.viewer.scene.requestRender();
   }
 
   toggle(category, visible) {

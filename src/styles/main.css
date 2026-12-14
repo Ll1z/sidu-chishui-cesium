@@ -1049,6 +1049,54 @@ aside h3 {
   margin: 8px 0;
 }
 
+.step-phases {
+  margin: 8px 0;
+  padding: 7px 0;
+  list-style: none;
+  border-top: 1px solid #d4cfbb;
+  border-bottom: 1px solid #d4cfbb;
+}
+
+.step-phases li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: 7px;
+  padding: 3px 0;
+}
+
+.step-phases li:not(:last-child)::after {
+  position: absolute;
+  top: 14px;
+  bottom: -5px;
+  left: 4px;
+  width: 1px;
+  background: #c2b28b;
+  content: "";
+}
+
+.phase-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 4px;
+  background: #a17a43;
+  border: 1px solid #f1e6cb;
+  border-radius: 50%;
+}
+
+.step-phases b {
+  color: #8a5f34;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.step-phases p {
+  margin: 1px 0 0 !important;
+  color: #5e5544 !important;
+  font-size: 10px !important;
+  line-height: 1.55;
+}
+
 .unit {
   padding: 1px 6px;
   font-size: 10px;
