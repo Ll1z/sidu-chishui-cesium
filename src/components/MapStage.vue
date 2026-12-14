@@ -63,7 +63,7 @@ onBeforeUnmount(destroy);
       </button>
     </div>
     <div class="map-credit">
-      历史地貌底图由本地高程与专题影像生成 · 高程 Mapzen Terrain Tiles · 专题数据 © 天地图
+      历史地貌底图由 Mapzen 高程与专题影像生成 · 高程 Mapzen Terrain Tiles · 专题数据 © 天地图
     </div>
     <button
       id="mobilePanel"

@@ -12,6 +12,64 @@ const css = C.Color.fromCssColorString;
 const coordinates3D = (coordinates) =>
   coordinates.map(([lon, lat]) => C.Cartesian3.fromDegrees(lon, lat));
 
+// 事件点修正后的坐标用于把路线端点吸附到正确的城镇/渡口，避免线头悬空。
+const SNAP_POINTS = [
+  ["遵义", [106.927, 27.696]],
+  ["土城", [106.0043, 28.2667]],
+  ["元厚", [105.9367, 28.3674]],
+  ["青杠坡", [106.0367, 28.2623]],
+  ["太平渡", [106.0365, 28.142]],
+  ["二郎滩", [106.18, 28.15]],
+  ["茅台", [106.3738, 27.8604]],
+  ["桐梓", [106.8212, 28.1364]],
+  ["娄山关", [106.842, 27.995]],
+  ["鸭溪", [106.6711, 27.5823]],
+  ["苟坝", [106.5507, 27.6408]],
+  ["鲁班场", [106.3111, 27.7247]],
+  ["扎西", [105.0451, 27.8439]],
+  ["贵阳", [106.6246, 26.6503]],
+];
+
+function snapEndpoint(point) {
+  let best = null;
+  let bestDistance = 0.06;
+  const [lon, lat] = point;
+  for (const [, target] of SNAP_POINTS) {
+    const distance = Math.hypot(
+      (target[0] - lon) * Math.cos((lat * Math.PI) / 180),
+      target[1] - lat,
+    );
+    if (distance < bestDistance) {
+      best = target;
+      bestDistance = distance;
+    }
+  }
+  return best ? [...best] : point;
+}
+
+function snapLine(line) {
+  if (line.length < 2) return line;
+  return [
+    snapEndpoint(line[0]),
+    ...line.slice(1, -1),
+    snapEndpoint(line[line.length - 1]),
+  ];
+}
+
+// Chaikin 一次细分：只用于行动路线，让折线拐点更自然，不改变整体走向。
+function smoothLine(line) {
+  if (line.length < 3) return line;
+  const result = [line[0]];
+  for (let index = 0; index < line.length - 1; index += 1) {
+    const [x0, y0] = line[index];
+    const [x1, y1] = line[index + 1];
+    result.push([x0 * 0.75 + x1 * 0.25, y0 * 0.75 + y1 * 0.25]);
+    result.push([x0 * 0.25 + x1 * 0.75, y0 * 0.25 + y1 * 0.75]);
+  }
+  result.push(line[line.length - 1]);
+  return result;
+}
+
 function polygonHierarchy(rings) {
   return new C.PolygonHierarchy(
     coordinates3D(rings[0]),
@@ -53,6 +111,7 @@ export class BattleScene {
     }
     this.featureForEntity = new WeakMap();
     this.routeEntries = [];
+    this.routeLabelNames = new Set();
     this.stepMarkerSource = new C.CustomDataSource("战役节点");
     viewer.dataSources.add(this.stepMarkerSource);
     for (const feature of river.features)
@@ -137,7 +196,7 @@ export class BattleScene {
       const style = routeStyles[category] || { color: "#71c6d8" };
       const isDefence = category.includes("防御");
       const dashed = isDefence || style.dash;
-      const baseWidth = isDefence ? 4 : 2.6;
+      const baseWidth = isDefence ? 4.2 : 3.2;
       const date = attributes.日期 || null;
       const material = dashed
         ? new C.PolylineDashMaterialProperty({
@@ -145,7 +204,12 @@ export class BattleScene {
             dashLength: isDefence ? 8 : 14,
           })
         : css(style.color);
-      for (const line of type === "LineString" ? [coordinates] : coordinates) {
+      for (const rawLine of type === "LineString" ? [coordinates] : coordinates) {
+        if (rawLine.length < 2) continue;
+        const line =
+          category === "赤水河" || isDefence
+            ? rawLine
+            : smoothLine(snapLine(rawLine));
         if (line.length < 2) continue;
         if (isDefence) {
           const belt = this.addEntity(category, feature, {
@@ -163,6 +227,23 @@ export class BattleScene {
           this.routeEntries.push({
             kind: "defence-belt",
             entity: belt,
+            date,
+            category,
+          });
+        }
+        if (style.arrow) {
+          const casing = this.addEntity(category, feature, {
+            polyline: {
+              positions: coordinates3D(line),
+              material: css("#2a2117").withAlpha(0.2),
+              width: baseWidth * 2.4,
+              clampToGround: true,
+              zIndex: 2,
+            },
+          });
+          this.routeEntries.push({
+            kind: "casing",
+            entity: casing,
             date,
             category,
           });
@@ -186,8 +267,8 @@ export class BattleScene {
           const halo = this.addEntity(category, feature, {
             polyline: {
               positions: coordinates3D(line),
-              material: css(style.color).withAlpha(0.16),
-              width: baseWidth * 4.2,
+              material: css(style.color).withAlpha(0.13),
+              width: baseWidth * 5,
               clampToGround: true,
               zIndex: 3,
             },
@@ -199,13 +280,19 @@ export class BattleScene {
             category,
           });
           this.animation.add(line, category, style, entity, date);
-          if (attributes.name) {
+          if (attributes.name && !this.routeLabelNames.has(attributes.name)) {
+            this.routeLabelNames.add(attributes.name);
             const position = this.position(
               line[Math.floor((line.length - 1) / 2)],
             );
             const nameEntity = this.addEntity(category, feature, {
               position,
-              label: label(attributes.name, style.color, 3),
+              label: {
+                ...label(attributes.name, style.color, 3),
+                showBackground: true,
+                backgroundColor: css("#1b2119").withAlpha(0.62),
+                backgroundPadding: new C.Cartesian2(5, 3),
+              },
             });
             this.routeEntries.push({
               kind: "label",
@@ -318,6 +405,7 @@ export class BattleScene {
     }
     this.routeEntries = kept;
     this.labelEntries = this.labelEntries.filter((entry) => !entry.route);
+    this.routeLabelNames.clear();
 
     for (const feature of this.features) {
       const type = feature.geometry?.type;
