@@ -648,75 +648,81 @@ export class BattleScene {
       this.viewer.scene.requestRender();
       return;
     }
-    for (const item of scene.labels || []) {
-      this.sceneOverlaySource.entities.add({
-        position: this.position([item.lon, item.lat], 60),
-        label: {
-          text: item.text,
-          font: `bold ${item.size || 15}px Microsoft YaHei, sans-serif`,
-          fillColor: css(item.color || "#f0d28a"),
-          showBackground: true,
-          backgroundColor: css("#1c2119").withAlpha(0.68),
-          backgroundPadding: new C.Cartesian2(7, 4),
-          horizontalOrigin: C.HorizontalOrigin.CENTER,
-          verticalOrigin: C.VerticalOrigin.CENTER,
-          pixelOffset: new C.Cartesian2(item.offsetX || 0, item.offsetY || 0),
-          disableDepthTestDistance: Infinity,
-        },
-      });
-    }
-    for (const item of scene.lines || []) {
-      const points = item.points || [];
-      if (points.length < 2) continue;
-      this.sceneOverlaySource.entities.add({
-        polyline: {
-          positions: coordinates3D(points),
-          width: item.width || 3,
-          clampToGround: true,
-          zIndex: 9,
-          material: item.dash
-            ? new C.PolylineDashMaterialProperty({
-                color: css(item.color || "#e0b96e"),
-                dashLength: 14,
-              })
-            : css(item.color || "#e0b96e"),
-        },
-      });
-      if (item.label) {
-        const middle = points[Math.floor((points.length - 1) / 2)];
-        this.sceneOverlaySource.entities.add({
-          position: this.position(middle, 55),
-          label: this.overlayLabel(item.label, item.color || "#f0d28a", {
-            offsetY: 10,
-          }),
-        });
-      }
-    }
-    for (const item of scene.areas || []) {
-      const ground = this.elevation(item.lon, item.lat);
-      this.sceneOverlaySource.entities.add({
-        position: C.Cartesian3.fromDegrees(item.lon, item.lat, ground + 12),
-        ellipse: {
-          semiMajorAxis: item.radius || 6000,
-          semiMinorAxis: item.radius || 6000,
-          height: ground + 5,
-          material: css(item.color || "#e0b14f").withAlpha(0.1),
-          outline: true,
-          outlineColor: css(item.color || "#e0b14f").withAlpha(0.7),
-          outlineWidth: 2,
-        },
-      });
-      if (item.label) {
-        const labelLat = item.lat + (item.radius || 6000) / 111000;
-        this.sceneOverlaySource.entities.add({
-          position: this.position([item.lon, labelLat], 45),
-          label: this.overlayLabel(item.label, item.color || "#f0d28a", {
-            offsetY: 2,
-          }),
-        });
-      }
-    }
+    for (const item of scene.labels || []) this.addSceneLabel(item);
+    for (const item of scene.lines || []) this.addSceneLine(item);
+    for (const item of scene.areas || []) this.addSceneArea(item);
     this.viewer.scene.requestRender();
+  }
+
+  addSceneLabel(item) {
+    this.sceneOverlaySource.entities.add({
+      position: this.position([item.lon, item.lat], 60),
+      label: {
+        text: item.text,
+        font: `bold ${item.size || 15}px Microsoft YaHei, sans-serif`,
+        fillColor: css(item.color || "#f0d28a"),
+        showBackground: true,
+        backgroundColor: css("#1c2119").withAlpha(0.68),
+        backgroundPadding: new C.Cartesian2(7, 4),
+        horizontalOrigin: C.HorizontalOrigin.CENTER,
+        verticalOrigin: C.VerticalOrigin.CENTER,
+        pixelOffset: new C.Cartesian2(item.offsetX || 0, item.offsetY || 0),
+        disableDepthTestDistance: Infinity,
+      },
+    });
+  }
+
+  addSceneLine(item) {
+    const points = item.points || [];
+    if (points.length < 2) return;
+    this.sceneOverlaySource.entities.add({
+      polyline: {
+        positions: coordinates3D(points),
+        width: item.width || 3,
+        clampToGround: true,
+        zIndex: 9,
+        material: item.dash
+          ? new C.PolylineDashMaterialProperty({
+              color: css(item.color || "#e0b96e"),
+              dashLength: 14,
+            })
+          : css(item.color || "#e0b96e"),
+      },
+    });
+    if (item.label) {
+      const middle = points[Math.floor((points.length - 1) / 2)];
+      this.sceneOverlaySource.entities.add({
+        position: this.position(middle, 55),
+        label: this.overlayLabel(item.label, item.color || "#f0d28a", {
+          offsetY: 10,
+        }),
+      });
+    }
+  }
+
+  addSceneArea(item) {
+    const ground = this.elevation(item.lon, item.lat);
+    this.sceneOverlaySource.entities.add({
+      position: C.Cartesian3.fromDegrees(item.lon, item.lat, ground + 12),
+      ellipse: {
+        semiMajorAxis: item.radius || 6000,
+        semiMinorAxis: item.radius || 6000,
+        height: ground + 5,
+        material: css(item.color || "#e0b14f").withAlpha(0.1),
+        outline: true,
+        outlineColor: css(item.color || "#e0b14f").withAlpha(0.7),
+        outlineWidth: 2,
+      },
+    });
+    if (item.label) {
+      const labelLat = item.lat + (item.radius || 6000) / 111000;
+      this.sceneOverlaySource.entities.add({
+        position: this.position([item.lon, labelLat], 45),
+        label: this.overlayLabel(item.label, item.color || "#f0d28a", {
+          offsetY: 2,
+        }),
+      });
+    }
   }
 
   setSceneLayerMask(hidden = []) {

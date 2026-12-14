@@ -58,6 +58,7 @@ let detailLayer = null;
 let markerIndex = new Map();
 let stepLastTick = 0;
 let sceneLastTick = 0;
+let sceneEffectIndex = 0;
 let sceneReturn = null;
 let loadFallbackTimer = null;
 
@@ -255,6 +256,7 @@ function wire(viewer, battle) {
     const delta = Math.min(0.25, (now - sceneLastTick) / 1000);
     sceneLastTick = now;
     state.sceneElapsed += delta * 1000 * state.sceneSpeed;
+    applyDueSceneEffects();
     if (state.sceneElapsed >= activeScene.value.duration) {
       if (state.sceneIndex < state.scenes.length - 1) {
         loadScene(state.sceneIndex + 1, true, { keepPlaying: true });
@@ -503,6 +505,29 @@ function toggleStepPlay() {
   state.viewer?.scene.requestRender();
 }
 
+function applyDueSceneEffects() {
+  const scene = activeScene.value;
+  const battle = state.battle;
+  if (!scene || !battle) return;
+  const effects = scene.effects || [];
+  while (
+    sceneEffectIndex < effects.length &&
+    state.sceneElapsed >= (effects[sceneEffectIndex].at || 0)
+  ) {
+    const effect = effects[sceneEffectIndex];
+    sceneEffectIndex += 1;
+    if (effect.camera) {
+      frameStep(state.viewer, { camera: effect.camera }, true, true);
+    } else if (effect.label) {
+      battle.addSceneLabel(effect.label);
+    } else if (effect.line) {
+      battle.addSceneLine(effect.line);
+    } else if (effect.area) {
+      battle.addSceneArea(effect.area);
+    }
+  }
+}
+
 /**
  * 场景演示：按 FILE 的 15 个镜头播放。
  * 与步骤推演共用同一张地图，但关闭步骤 UI，使用场景镜头、场景标注和可选高程夸张。
@@ -558,6 +583,8 @@ function loadScene(index, animated = true, options = {}) {
       : null,
   );
   battle.setSceneOverlays(scene);
+  sceneEffectIndex = 0;
+  applyDueSceneEffects();
   if ("verticalExaggeration" in viewer.scene)
     viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
   if (!frameStep(viewer, scene, true, animated))

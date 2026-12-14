@@ -67,7 +67,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 - 15 个场景共约 3 分 34 秒，支持播放/暂停、上一场/下一场、点击分段跳转、1×/1.5×/2× 倍速。
 - 键盘：`空格` 播放/暂停，`←` / `→` 上一场/下一场，`Esc` 退出场景。
 - 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
-- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers` 等字段。
+- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加镜头、标签、线或面。
 
 场景内容对应 FILE 的 15 镜：
 
@@ -86,7 +86,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 | S14 | 四次路线总览 | 各阶段红军主路线汇总 |
 | S15 | 读懂山河 | 总结与平台收束 |
 
-当前场景模式的第一版重点是：场景镜头、高程夸张、场景说明、数据条、关键点位/路线/区域标注、15 段进度控制。配音、SRT、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
+当前场景模式的第一版重点是：场景镜头、高程夸张、场景说明、数据条、关键点位/路线/区域标注、15 段进度控制，以及 S07/S09 的可定时相机推近/俯视。配音、SRT、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
 
 场景镜头和高程按 `scenes.json` 调整，例如 `detailBase:false` 的远景场景切换到区域底图，`hideAssembly` 隐藏普通集结地域，`overview:true` 用简化主路线做四次路线总览。
 
