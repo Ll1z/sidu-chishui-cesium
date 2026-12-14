@@ -77,5 +77,10 @@ onBeforeUnmount(destroy);
     </button>
     <OperationPlayer v-if="!state.sceneMode" />
     <ScenePlayer v-if="state.sceneMode" />
+    <div
+      class="scene-fade"
+      :class="{ visible: state.sceneFading }"
+      aria-hidden="true"
+    ></div>
   </section>
 </template>

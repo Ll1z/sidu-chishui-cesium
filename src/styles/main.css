@@ -166,6 +166,29 @@ header {
 .app.scene-mode #mobilePanel {
   display: none;
 }
+
+.scene-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1400;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(36, 44, 32, 0.4) 0%, #10160f 72%),
+    #10160f;
+  transition: opacity 0.36s ease;
+}
+
+.scene-fade.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-fade {
+    transition-duration: 0.01ms;
+  }
+}
 main {
   display: flex;
   flex: 1;
@@ -698,6 +721,18 @@ aside h3 {
 
 .scene-intro {
   border-left-color: #d8b36a;
+  animation: scene-card-in 0.5s cubic-bezier(0.22, 0.8, 0.28, 1) both;
+}
+
+@keyframes scene-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .scene-id {

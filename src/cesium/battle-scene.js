@@ -119,9 +119,47 @@ export class BattleScene {
     viewer.dataSources.add(this.sceneOverlaySource);
     this.overviewSource = new C.CustomDataSource("四次路线总览");
     viewer.dataSources.add(this.overviewSource);
+    this.previewSource = new C.CustomDataSource("行军预览");
+    viewer.dataSources.add(this.previewSource);
+    this.previewCandidates = [];
+    this.previewPolylineCollection = new C.PolylineCollection();
+    viewer.scene.primitives.add(this.previewPolylineCollection);
+    this.previewHeadCollection = new C.PointPrimitiveCollection();
+    viewer.scene.primitives.add(this.previewHeadCollection);
+    this.previewPolyline = null;
+    this.previewHead = null;
+    this.previewLines = [];
+    this.previewHeads = [];
+    this.previewDuration = 2400;
+    this.previewStart = 0;
+    this.previewActive = false;
     this.sceneLabels = new Map();
     this.sceneAreas = new Map();
     this.overviewEntries = [];
+    this.revealStart = 0;
+    this.revealDuration = 2200;
+    this.revealActive = false;
+    this.revealPaused = false;
+    this.revealElapsed = 0;
+    this.revealLastTick = 0;
+    this.sceneRevealUntil = 0;
+    viewer.clock.onTick.addEventListener(() => {
+      const now = performance.now();
+      if (!this.revealPaused) {
+        if (this.revealLastTick)
+          this.revealElapsed += now - this.revealLastTick;
+        this.revealLastTick = now;
+      }
+      const sceneDrawing = now < this.sceneRevealUntil;
+      if (this.previewActive) {
+        this.updatePreview();
+        this.viewer.scene.requestRender();
+      }
+      if (!this.revealActive && !sceneDrawing) return;
+      if (this.revealActive && this.revealElapsed > this.revealDuration + 120)
+        this.revealActive = false;
+      this.viewer.scene.requestRender();
+    });
     for (const feature of river.features)
       if (feature.geometry) this.addShape(feature, "赤水河");
     this.labelsDirty = true;
@@ -132,6 +170,164 @@ export class BattleScene {
     viewer.scene.postRender.addEventListener(() => {
       if (this.labelsDirty) this.positionLabels();
     });
+  }
+
+  startReveal(duration = 2200) {
+    this.revealStart = performance.now();
+    this.revealDuration = duration;
+    this.revealElapsed = 0;
+    this.revealLastTick = performance.now();
+    this.revealActive = true;
+    this.sceneRevealUntil = Math.max(
+      this.sceneRevealUntil,
+      performance.now() + duration + 120,
+    );
+    this.viewer.scene.requestRender();
+  }
+
+  scheduleReveal() {
+    const token = (this.revealToken || 0) + 1;
+    this.revealToken = token;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (token !== this.revealToken) return;
+        this.startReveal(2400);
+        this.showPreview();
+      });
+    });
+  }
+
+  showPreview() {
+    this.previewSource.entities.removeAll();
+    this.previewPolylineCollection.removeAll();
+    this.previewHeadCollection.removeAll();
+    this.previewPolyline = null;
+    this.previewHead = null;
+    this.previewLines = [];
+    this.previewHeads = [];
+    this.previewActive = false;
+    if (!this.previewCandidates.length) return;
+    const ranked = [];
+    for (const candidate of this.previewCandidates) {
+      let length = 0;
+      for (let i = 1; i < candidate.line.length; i += 1) {
+        const dx = (candidate.line[i][0] - candidate.line[i - 1][0]) * 102000;
+        const dy = (candidate.line[i][1] - candidate.line[i - 1][1]) * 111000;
+        length += Math.hypot(dx, dy);
+      }
+      ranked.push({ ...candidate, length });
+    }
+    ranked.sort((a, b) => b.length - a.length);
+    const palette = ["#ffe5ad", "#ffc98a", "#ffdf9c"];
+    ranked.slice(0, 3).forEach((candidate, index) => {
+      const points = candidate.line.map(([lon, lat]) =>
+        this.position([lon, lat], 36 + index * 4),
+      );
+      const lengths = [0];
+      for (let i = 1; i < points.length; i += 1) {
+        lengths.push(
+          lengths[i - 1] + C.Cartesian3.distance(points[i - 1], points[i]),
+        );
+      }
+      const polyline = this.previewPolylineCollection.add({
+        positions: [points[0], points[1]],
+        width: index === 0 ? 7 : 4.8,
+        material: C.Material.fromType("PolylineGlow", {
+          color: css(palette[index]),
+          glowPower: 0.25,
+        }),
+      });
+      const head = this.previewHeadCollection.add({
+        position: points[0],
+        pixelSize: index === 0 ? 13 : 9,
+        color: css(palette[index]),
+        outlineColor: css("#5d3d21"),
+        outlineWidth: 2,
+      });
+      this.previewLines.push({ polyline, points, lengths });
+      this.previewHeads.push(head);
+    });
+    this.previewStart = this.revealElapsed;
+    this.previewActive = this.previewLines.length > 0;
+    this.viewer.scene.requestRender();
+  }
+
+  updatePreview() {
+    if (!this.previewLines.length) {
+      this.previewActive = false;
+      return;
+    }
+    let stillGrowing = false;
+    for (let i = 0; i < this.previewLines.length; i += 1) {
+      const line = this.previewLines[i];
+      const raw = Math.max(
+        0,
+        Math.min(
+          1,
+          (this.revealElapsed - this.previewStart) / this.previewDuration,
+        ),
+      );
+      const progress = raw * raw * (3 - 2 * raw);
+      const total = line.lengths.at(-1) || 1;
+      const target = total * progress;
+      let index = 1;
+      while (
+        index < line.lengths.length - 1 &&
+        line.lengths[index] < target
+      )
+        index += 1;
+      const from = line.points[index - 1];
+      const to = line.points[index] || from;
+      const span = line.lengths[index] - line.lengths[index - 1] || 1;
+      const fraction = Math.max(
+        0,
+        Math.min(1, (target - line.lengths[index - 1]) / span),
+      );
+      const head = C.Cartesian3.lerp(from, to, fraction, new C.Cartesian3());
+      line.polyline.positions = [
+        ...line.points.slice(0, Math.max(1, index)),
+        head,
+      ];
+      if (this.previewHeads[i]) this.previewHeads[i].position = head;
+      if (progress < 1) stillGrowing = true;
+    }
+    this.previewActive = stillGrowing;
+  }
+
+  progressivePositions(line) {
+    return this.progressiveCoordinates(coordinates3D(line));
+  }
+
+  progressiveCoordinates(points, duration = 1600) {
+    if (points.length < 2) return points;
+    const lengths = [0];
+    for (let i = 1; i < points.length; i += 1) {
+      lengths.push(
+        lengths[i - 1] + C.Cartesian3.distance(points[i - 1], points[i]),
+      );
+    }
+    const total = lengths[lengths.length - 1] || 1;
+    const startedAt = this.revealElapsed;
+    return new C.CallbackProperty(() => {
+      const raw = Math.max(
+        0,
+        Math.min(1, (this.revealElapsed - startedAt) / duration),
+      );
+      const progress = raw * raw * (3 - 2 * raw);
+      const target = total * progress;
+      let index = 1;
+      while (index < lengths.length - 1 && lengths[index] < target)
+        index += 1;
+      const from = points[index - 1];
+      const to = points[index] || from;
+      const span = lengths[index] - lengths[index - 1] || 1;
+      const fraction = Math.max(
+        0,
+        Math.min(1, (target - lengths[index - 1]) / span),
+      );
+      const head = C.Cartesian3.lerp(from, to, fraction, new C.Cartesian3());
+      return [...points.slice(0, Math.max(1, index)), head];
+    }, false);
   }
 
   position(coordinate, height = 20) {
@@ -219,10 +415,17 @@ export class BattleScene {
             ? rawLine
             : smoothLine(snapLine(rawLine));
         if (line.length < 2) continue;
+        const linePositions = coordinates3D(line);
+        if (
+          style.arrow &&
+          !isDefence &&
+          (category === "红军行动方向" || category === "红军进攻方向")
+        )
+          this.previewCandidates.push({ line, style, category });
         if (isDefence) {
           const belt = this.addEntity(category, feature, {
             polyline: {
-              positions: coordinates3D(line),
+              positions: linePositions,
               material: new C.PolylineDashMaterialProperty({
                 color: css(style.color).withAlpha(0.16),
                 dashLength: 4,
@@ -242,7 +445,7 @@ export class BattleScene {
         if (style.arrow) {
           const casing = this.addEntity(category, feature, {
             polyline: {
-              positions: coordinates3D(line),
+              positions: linePositions,
               material: css("#2a2117").withAlpha(0.2),
               width: baseWidth * 2.4,
               clampToGround: true,
@@ -258,7 +461,7 @@ export class BattleScene {
         }
         const entity = this.addEntity(category, feature, {
           polyline: {
-            positions: coordinates3D(line),
+            positions: linePositions,
             material,
             width: baseWidth,
             clampToGround: true,
@@ -274,7 +477,7 @@ export class BattleScene {
         if (style.arrow) {
           const halo = this.addEntity(category, feature, {
             polyline: {
-              positions: coordinates3D(line),
+              positions: linePositions,
               material: css(style.color).withAlpha(0.13),
               width: baseWidth * 5,
               clampToGround: true,
@@ -403,6 +606,9 @@ export class BattleScene {
   setStep(activeDates, categories) {
     this.highlight(null);
     this.animation.clear();
+    this.scheduleReveal();
+    this.previewCandidates = [];
+    this.previewSource.entities.removeAll();
     const kept = [];
     for (const entry of this.routeEntries) {
       if (entry.category === "赤水河") {
@@ -683,11 +889,19 @@ export class BattleScene {
   addSceneLine(item) {
     const points = item.points || [];
     if (points.length < 2) return;
+    const positions = this.progressiveCoordinates(
+      points.map(([lon, lat]) => this.position([lon, lat], 28)),
+      1200,
+    );
+    this.sceneRevealUntil = Math.max(
+      this.sceneRevealUntil,
+      performance.now() + 1320,
+    );
     this.sceneOverlaySource.entities.add({
       polyline: {
-        positions: coordinates3D(points),
+        positions,
         width: item.width || 3,
-        clampToGround: true,
+        clampToGround: false,
         zIndex: 9,
         material: item.dash
           ? new C.PolylineDashMaterialProperty({

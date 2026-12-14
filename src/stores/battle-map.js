@@ -43,6 +43,7 @@ const state = shallowReactive({
   stepSpeed: 1,
   scenes: [],
   sceneMode: false,
+  sceneFading: false,
   sceneIndex: 0,
   scenePlaying: false,
   sceneElapsed: 0,
@@ -60,6 +61,8 @@ let stepLastTick = 0;
 let sceneLastTick = 0;
 let sceneEffectIndex = 0;
 let sceneReturn = null;
+let sceneTransitionTimer = null;
+let sceneTransitionToken = 0;
 let loadFallbackTimer = null;
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
@@ -203,6 +206,7 @@ function wire(viewer, battle) {
   );
 
   const tick = () => {
+    battle.revealPaused = state.loadingMap || state.sceneFading;
     if (
       battle.animation.open &&
       battle.animation.moving &&
@@ -244,6 +248,7 @@ function wire(viewer, battle) {
     if (
       !state.sceneMode ||
       !state.scenePlaying ||
+      state.sceneFading ||
       document.hidden ||
       state.loadingMap ||
       !activeScene.value
@@ -319,6 +324,7 @@ async function doInit(container) {
   state.balance = campaign.operations?.balance ?? null;
   state.scenes = campaign.scenes?.scenes ?? [];
   state.sceneMode = false;
+  state.sceneFading = false;
   state.sceneIndex = 0;
   state.scenePlaying = false;
   state.sceneElapsed = 0;
@@ -517,7 +523,7 @@ function applyDueSceneEffects() {
     const effect = effects[sceneEffectIndex];
     sceneEffectIndex += 1;
     if (effect.camera) {
-      frameStep(state.viewer, { camera: effect.camera }, true, true);
+      frameStep(state.viewer, { camera: effect.camera }, true, true, 1.3);
     }
     if (effect.setLabel) {
       battle.updateSceneLabel(effect.setLabel.id, effect.setLabel);
@@ -547,17 +553,39 @@ function applyDueSceneEffects() {
  * 场景演示：按 FILE 的 15 个镜头播放。
  * 与步骤推演共用同一张地图，但关闭步骤 UI，使用场景镜头、场景标注和可选高程夸张。
  */
+function cancelSceneTransition() {
+  sceneTransitionToken += 1;
+  if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
+  sceneTransitionTimer = null;
+  state.sceneFading = false;
+}
+
 function loadScene(index, animated = true, options = {}) {
+  if (!state.ready || !state.scenes.length) return;
+  const next = Math.max(0, Math.min(index, state.scenes.length - 1));
+  sceneTransitionToken += 1;
+  const token = sceneTransitionToken;
+  state.sceneMode = true;
+  state.sceneFading = true;
+  if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
+  sceneTransitionTimer = setTimeout(() => {
+    if (token !== sceneTransitionToken) return;
+    sceneTransitionTimer = null;
+    applyScene(next, animated, options);
+    state.sceneFading = false;
+  }, 380);
+}
+
+function applyScene(index, animated = true, options = {}) {
   const battle = state.battle;
   const viewer = state.viewer;
   if (!battle || !viewer || !state.scenes.length) return;
-  const next = Math.max(0, Math.min(index, state.scenes.length - 1));
-  const scene = state.scenes[next];
+  const scene = state.scenes[index];
   if (scene.stage !== state.activeIndex || !battle.features.length)
     loadStage(scene.stage, false);
   else goStep(scene.step, false);
   state.sceneMode = true;
-  state.sceneIndex = next;
+  state.sceneIndex = index;
   state.sceneElapsed = 0;
   state.scenePlaying = Boolean(options.keepPlaying ?? true);
   state.stepPlaying = false;
@@ -602,7 +630,7 @@ function loadScene(index, animated = true, options = {}) {
   applyDueSceneEffects();
   if ("verticalExaggeration" in viewer.scene)
     viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
-  if (!frameStep(viewer, scene, true, animated))
+  if (!frameStep(viewer, scene, true, animated, 1.9))
     frameStage(viewer, battle.features, true, animated);
   selectFeature(null);
   viewer.scene.requestRender();
@@ -624,6 +652,7 @@ function enterSceneMode(index = 0) {
 
 function exitSceneMode() {
   if (!state.battle || !state.viewer) return;
+  cancelSceneTransition();
   state.sceneMode = false;
   state.scenePlaying = false;
   sceneLastTick = 0;
@@ -710,6 +739,7 @@ function enter() {
   state.entered = true;
   state.stepPlaying = false;
   state.sceneMode = false;
+  state.sceneFading = false;
   state.scenePlaying = false;
   battle.animation.open = true;
   if ("verticalExaggeration" in viewer.scene)
@@ -719,6 +749,7 @@ function enter() {
 }
 
 function back() {
+  cancelSceneTransition();
   state.entered = false;
   state.panelOpen = false;
   state.stepPlaying = false;
@@ -822,6 +853,7 @@ function destroy() {
     clearTimeout(loadFallbackTimer);
     loadFallbackTimer = null;
   }
+  cancelSceneTransition();
   for (const off of cleanups.splice(0)) {
     try {
       off();
@@ -843,6 +875,7 @@ function destroy() {
   state.balance = null;
   state.scenes = [];
   state.sceneMode = false;
+  state.sceneFading = false;
   state.scenePlaying = false;
   state.stepIndex = 0;
   stepLastTick = 0;

@@ -130,7 +130,7 @@ export async function createViewer(
  * 按推演步骤的相机参数飞行。camera.range 是相机到目标点的距离，
  * tilted 为 false 时强制回到近正俯视。
  */
-export function frameStep(viewer, step, tilted, animate = true) {
+export function frameStep(viewer, step, tilted, animate = true, duration = 0.9) {
   const options = step?.camera;
   if (!options) return false;
   const target = C.Cartesian3.fromDegrees(options.lon, options.lat);
@@ -142,7 +142,7 @@ export function frameStep(viewer, step, tilted, animate = true) {
   viewer.camera.flyToBoundingSphere(bounds, {
     duration:
       animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? 0.9
+        ? duration
         : 0,
     offset: new C.HeadingPitchRange(
       C.Math.toRadians(heading),
