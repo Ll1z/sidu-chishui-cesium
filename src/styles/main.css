@@ -923,6 +923,61 @@ aside h3 {
   letter-spacing: 0.03em;
 }
 
+.force-balance {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 8px 0 0;
+}
+
+.force-row {
+  display: grid;
+  grid-template-columns: 40px 60px minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  font-size: 9px;
+  line-height: 1.2;
+}
+
+.force-name {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.force-name.red {
+  color: #a14534;
+}
+
+.force-name.blue {
+  color: #3b5f7c;
+}
+
+.force-value {
+  color: #7b6d57;
+  font-variant-numeric: tabular-nums;
+}
+
+.force-bar {
+  height: 5px;
+  overflow: hidden;
+  background: #dfe3d5;
+  border-radius: 2px;
+}
+
+.force-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.force-bar i.red {
+  background: linear-gradient(90deg, #c45b45, #e07a5f);
+}
+
+.force-bar i.blue {
+  background: linear-gradient(90deg, #557a98, #7fa2bd);
+}
+
 .step-detail {
   margin: 15px 0 0;
   padding: 11px 13px 12px;

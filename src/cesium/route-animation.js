@@ -4,8 +4,8 @@ const C = window.Cesium;
 
 export const movement = {
   metresPerSecond: 2600,
-  spacingMetres: 9500,
-  iconSize: 18,
+  spacingMetres: 9000,
+  iconSize: 21,
 };
 
 function measureLine(coordinates) {

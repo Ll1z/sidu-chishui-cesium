@@ -313,42 +313,48 @@ export class BattleScene {
       const [lon, lat] = marker.coordinates;
       const ground = this.elevation(lon, lat);
       const icon = icons[marker.kind] || icons.objective;
-      // 已有专题点位的名称不再重复标注，只显示战役节点图标。
+      // 已有专题点位的名称不再重复标注；若该节点有日期/行动提示，则在下方补一行短注。
       const hasPlaceLabel = this.labelEntries.some(
         (entry) => entry.text === marker.name,
       );
+      const note = marker.note;
       const graphics = {
         position: C.Cartesian3.fromDegrees(lon, lat, ground + 18),
         billboard: {
           image:
             this.markerIcons?.get(icon) ||
             assetUrl("assets/" + icon + ".svg"),
-          width: 34,
-          height: 34,
+          width: 38,
+          height: 38,
           verticalOrigin: C.VerticalOrigin.BOTTOM,
           disableDepthTestDistance: Infinity,
         },
         ellipse: {
-          semiMajorAxis: 900,
-          semiMinorAxis: 900,
+          semiMajorAxis: 1400,
+          semiMinorAxis: 1400,
           height: ground + 6,
-          material: css("#f1c675").withAlpha(0.13),
+          material: css("#f1c675").withAlpha(0.15),
           outline: true,
           outlineColor: css("#f1c675").withAlpha(0.55),
           outlineWidth: 2,
         },
       };
-      if (!hasPlaceLabel) {
+      const labelText = hasPlaceLabel
+        ? note
+        : [marker.label || marker.name, note].filter(Boolean).join("\n");
+      if (labelText) {
         graphics.label = {
-          text: marker.label || marker.name,
-          font: "bold 13px Microsoft YaHei, sans-serif",
-          fillColor: css("#f4d79a"),
-          outlineColor: css("#1a241d"),
-          outlineWidth: 3,
-          style: C.LabelStyle.FILL_AND_OUTLINE,
+          text: labelText,
+          font: hasPlaceLabel
+            ? "11px Microsoft YaHei, sans-serif"
+            : "bold 13px Microsoft YaHei, sans-serif",
+          fillColor: css(hasPlaceLabel ? "#f0d28a" : "#f4d79a"),
+          showBackground: true,
+          backgroundColor: css("#0c1812").withAlpha(0.66),
+          backgroundPadding: new C.Cartesian2(6, 3),
           horizontalOrigin: C.HorizontalOrigin.CENTER,
           verticalOrigin: C.VerticalOrigin.TOP,
-          pixelOffset: new C.Cartesian2(0, 6),
+          pixelOffset: new C.Cartesian2(0, hasPlaceLabel ? 4 : 7),
           disableDepthTestDistance: Infinity,
         };
       }

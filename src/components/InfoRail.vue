@@ -24,6 +24,13 @@ const {
 } = useBattleMap();
 
 const stepNumber = (index) => String(index + 1).padStart(2, "0");
+
+const forceWidth = (value) => {
+  const balance = state.balance;
+  if (!balance) return "0%";
+  const total = Number(balance.red) + Number(balance.blue);
+  return Math.max(5, (Number(value) / total) * 100).toFixed(1) + "%";
+};
 </script>
 
 <template>
@@ -33,7 +40,26 @@ const stepNumber = (index) => String(index + 1).padStart(2, "0");
       <span id="step">{{ stepText }}</span>
     </div>
     <h2 id="chapter">{{ activeStage?.title }}</h2>
-    <p v-if="stageOperation?.forces" class="order-of-battle">
+    <div v-if="state.balance" class="force-balance" aria-label="兵力对比">
+      <div class="force-row">
+        <span class="force-name red">红军</span>
+        <span class="force-value">{{ state.balance.redLabel }}</span>
+        <span class="force-bar"
+          ><i class="red" :style="{ width: forceWidth(state.balance.red) }"></i
+        ></span>
+      </div>
+      <div class="force-row">
+        <span class="force-name blue">国民党军</span>
+        <span class="force-value">{{ state.balance.blueLabel }}</span>
+        <span class="force-bar"
+          ><i
+            class="blue"
+            :style="{ width: forceWidth(state.balance.blue) }"
+          ></i
+        ></span>
+      </div>
+    </div>
+    <p v-else-if="stageOperation?.forces" class="order-of-battle">
       {{ stageOperation.forces }}
     </p>
     <div class="rule"></div>

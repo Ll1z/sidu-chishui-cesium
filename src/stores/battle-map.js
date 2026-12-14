@@ -21,6 +21,7 @@ const state = shallowReactive({
   stages: [],
   operationStages: [],
   sources: [],
+  balance: null,
   activeIndex: 0,
   ready: false,
   entered: false,
@@ -257,6 +258,7 @@ async function doInit(container) {
   state.stages = campaign.stages;
   state.operationStages = campaign.operations?.stages ?? [];
   state.sources = campaign.operations?.sources ?? [];
+  state.balance = campaign.operations?.balance ?? null;
   markerIndex = new Map();
   for (const feature of [
     ...campaign.shared.features,
@@ -570,6 +572,7 @@ function destroy() {
   state.stepPlaying = false;
   state.operationStages = [];
   state.sources = [];
+  state.balance = null;
   state.stepIndex = 0;
   stepLastTick = 0;
   markerIndex = new Map();
