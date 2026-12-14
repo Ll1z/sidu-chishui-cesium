@@ -7,16 +7,18 @@ export async function loadCampaign() {
     return response.json();
   }
   const manifest = await readData("campaign.json");
-  const [shared, river, ...collections] = await Promise.all(
+  const [shared, river, operations, ...collections] = await Promise.all(
     [
       manifest.shared,
       manifest.river,
+      manifest.operations || "operations.json",
       ...manifest.stages.map((stage) => stage.file),
     ].map(readData),
   );
   return {
     raster: manifest.raster,
     tianditu: manifest.tianditu,
+    operations,
     shared,
     river,
     stages: manifest.stages.map((stage, index) => ({

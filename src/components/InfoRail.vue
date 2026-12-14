@@ -5,6 +5,9 @@ import { assetUrl } from "../cesium/assets.js";
 const {
   state,
   activeStage,
+  stageOperation,
+  activeStep,
+  stepLabel,
   summaryParts,
   layers,
   basemapItems,
@@ -25,6 +28,9 @@ const {
       <span id="step">{{ stepText }}</span>
     </div>
     <h2 id="chapter">{{ activeStage?.title }}</h2>
+    <p v-if="stageOperation?.forces" class="order-of-battle">
+      {{ stageOperation.forces }}
+    </p>
     <div class="rule"></div>
     <p id="summary">
       <template v-for="(part, index) in summaryParts" :key="index">
@@ -32,6 +38,34 @@ const {
         <span v-else>{{ part.text }}</span>
       </template>
     </p>
+    <section v-if="activeStep" class="step-detail">
+      <div class="step-detail-head">
+        <span>当前步骤</span>
+        <span>{{ stepLabel }}</span>
+      </div>
+      <h3>{{ activeStep.title }}</h3>
+      <p class="step-detail-date">
+        {{ activeStep.date }} · {{ activeStep.focus }}
+      </p>
+      <p>{{ activeStep.detail }}</p>
+      <div class="step-themes">
+        <span v-for="theme in activeStep.themes" :key="theme">{{ theme }}</span>
+      </div>
+      <p v-if="activeStep.stat" class="step-stat">
+        <b>{{ activeStep.stat.label }}</b>{{ activeStep.stat.value }}
+      </p>
+      <p class="step-outcome">{{ activeStep.outcome }}</p>
+    </section>
+    <details v-if="state.sources.length" class="step-sources">
+      <summary>史料依据</summary>
+      <ul>
+        <li v-for="source in state.sources" :key="source.id">
+          <a :href="source.url" target="_blank" rel="noopener noreferrer">
+            {{ source.title }}
+          </a>
+        </li>
+      </ul>
+    </details>
     <section v-if="selectedInfo" id="picked" aria-live="polite">
       <div>
         <small>所选要素</small>

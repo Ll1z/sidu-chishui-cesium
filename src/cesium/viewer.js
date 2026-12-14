@@ -110,8 +110,37 @@ export async function createViewer(
     );
   if (tianditu.labels)
     basemap.labels = viewer.imageryLayers.addImageryProvider(tianditu.labels);
+  if (basemap.labels) basemap.labels.alpha = 0.78;
 
   return { viewer, basemap };
+}
+
+/**
+ * 按推演步骤的相机参数飞行。camera.range 是相机到目标点的距离，
+ * tilted 为 false 时强制回到近正俯视。
+ */
+export function frameStep(viewer, step, tilted, animate = true) {
+  const options = step?.camera;
+  if (!options) return false;
+  const target = C.Cartesian3.fromDegrees(options.lon, options.lat);
+  const bounds = new C.BoundingSphere(target, 1);
+  const pitch = tilted ? (options.pitch ?? -52) : -89.9;
+  const heading = options.heading ?? 0;
+  const range = options.range ?? 120000;
+  viewer.camera.cancelFlight();
+  viewer.camera.flyToBoundingSphere(bounds, {
+    duration:
+      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0.9
+        : 0,
+    offset: new C.HeadingPitchRange(
+      C.Math.toRadians(heading),
+      C.Math.toRadians(pitch),
+      range,
+    ),
+  });
+  viewer.scene.requestRender();
+  return true;
 }
 
 export function frameStage(viewer, features, tilted, animate) {

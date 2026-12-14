@@ -1,9 +1,10 @@
 import { computed, shallowReactive } from "vue";
 import { loadCampaign } from "../cesium/data.js";
 import { loadTerrain } from "../cesium/terrain.js";
-import { createViewer, frameStage } from "../cesium/viewer.js";
+import { createViewer, frameStage, frameStep } from "../cesium/viewer.js";
 import { BattleScene } from "../cesium/battle-scene.js";
 import { loadArrowIcons } from "../cesium/route-animation.js";
+import { loadMarkerIcons } from "../cesium/marker-icons.js";
 import {
   featureCategory,
   layerLegend,
@@ -18,10 +19,12 @@ const state = shallowReactive({
   viewer: null,
   battle: null,
   stages: [],
+  operationStages: [],
+  sources: [],
   activeIndex: 0,
   ready: false,
   entered: false,
-  tilted: false,
+  tilted: true,
   motion: true,
   selected: null,
   panelOpen: false,
@@ -30,6 +33,11 @@ const state = shallowReactive({
   layerVisibility: {},
   basemapAvailable: false,
   basemap: { imagery: true, labels: true, boundaries: true },
+  stepIndex: 0,
+  stepPlaying: false,
+  stepElapsed: 0,
+  stepDuration: 9000,
+  stepSpeed: 1,
 });
 
 let campaign = null;
@@ -37,8 +45,34 @@ let assetsPromise = null;
 let initPromise = null;
 let cleanups = [];
 let basemapLayers = null;
+let markerIndex = new Map();
+let stepLastTick = 0;
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
+
+const stageOperation = computed(
+  () => state.operationStages[state.activeIndex] ?? null,
+);
+
+const stageSteps = computed(() => stageOperation.value?.steps ?? []);
+
+const activeStep = computed(
+  () => stageSteps.value[state.stepIndex] ?? null,
+);
+
+const stepCount = computed(() => stageSteps.value.length);
+
+const stepLabel = computed(() => {
+  if (!stepCount.value) return "";
+  const pad = (value) => String(value).padStart(2, "0");
+  return pad(state.stepIndex + 1) + " / " + pad(stepCount.value);
+});
+
+const stepProgress = computed(() =>
+  activeStep.value
+    ? Math.min(1, state.stepElapsed / state.stepDuration)
+    : 0,
+);
 
 const summaryParts = computed(() => {
   if (!activeStage.value) return [];
@@ -100,11 +134,13 @@ function loadAssets() {
       loadCampaign(),
       loadTerrain(),
       loadArrowIcons(routeStyles),
+      loadMarkerIcons(),
     ])
-      .then(([campaignData, terrain, icons]) => ({
+      .then(([campaignData, terrain, icons, markerIcons]) => ({
         campaign: campaignData,
         terrain,
         icons,
+        markerIcons,
       }))
       .catch((error) => {
         assetsPromise = null;
@@ -112,6 +148,18 @@ function loadAssets() {
       });
   }
   return assetsPromise;
+}
+
+function resolveMarkers(markers = []) {
+  return markers
+    .map((marker) => {
+      const coordinates =
+        marker.lon !== undefined && marker.lat !== undefined
+          ? [marker.lon, marker.lat]
+          : markerIndex.get(marker.name);
+      return coordinates ? { ...marker, coordinates } : null;
+    })
+    .filter(Boolean);
 }
 
 function wire(viewer, battle) {
@@ -133,6 +181,34 @@ function wire(viewer, battle) {
   };
   viewer.clock.onTick.addEventListener(tick);
 
+  const stepTick = () => {
+    if (
+      !state.stepPlaying ||
+      !state.entered ||
+      document.hidden ||
+      !activeStep.value
+    ) {
+      stepLastTick = 0;
+      return;
+    }
+    const now = performance.now();
+    if (!stepLastTick) stepLastTick = now;
+    const delta = Math.min(0.25, (now - stepLastTick) / 1000);
+    stepLastTick = now;
+    state.stepElapsed += delta * 1000 * state.stepSpeed;
+    if (state.stepElapsed >= state.stepDuration) {
+      if (state.stepIndex < stageSteps.value.length - 1) {
+        goStep(state.stepIndex + 1, true, { keepPlaying: true });
+      } else {
+        state.stepElapsed = state.stepDuration;
+        state.stepPlaying = false;
+        stepLastTick = 0;
+      }
+    }
+    viewer.scene.requestRender();
+  };
+  viewer.clock.onTick.addEventListener(stepTick);
+
   const visibilityChange = () => battle.animation.refresh();
   document.addEventListener("visibilitychange", visibilityChange);
 
@@ -146,6 +222,7 @@ function wire(viewer, battle) {
 
   cleanups = [
     () => viewer.clock.onTick.removeEventListener(tick),
+    () => viewer.clock.onTick.removeEventListener(stepTick),
     () => document.removeEventListener("visibilitychange", visibilityChange),
     () => viewer.scene.preRender.removeEventListener(north),
   ];
@@ -157,6 +234,23 @@ async function doInit(container) {
   const assets = await loadAssets();
   campaign = assets.campaign;
   state.stages = campaign.stages;
+  state.operationStages = campaign.operations?.stages ?? [];
+  state.sources = campaign.operations?.sources ?? [];
+  markerIndex = new Map();
+  for (const feature of [
+    ...campaign.shared.features,
+    ...campaign.stages.flatMap((stage) => stage.collection.features),
+  ]) {
+    if (
+      feature.geometry?.type === "Point" &&
+      feature.properties?.name &&
+      !markerIndex.has(feature.properties.name)
+    )
+      markerIndex.set(
+        feature.properties.name,
+        feature.geometry.coordinates,
+      );
+  }
   state.layerVisibility = Object.fromEntries(
     layerLegend.map(([name]) => [name, true]),
   );
@@ -174,9 +268,14 @@ async function doInit(container) {
     assets.terrain,
     assets.icons,
     campaign.river,
+    assets.markerIcons,
   );
   state.viewer = viewer;
   state.battle = battle;
+  battle.tilted = state.tilted;
+  state.stepIndex = 0;
+  state.stepPlaying = false;
+  state.stepElapsed = 0;
   state.basemapAvailable = Boolean(
     basemapLayers.imagery ||
       basemapLayers.labels ||
@@ -195,6 +294,7 @@ async function doInit(container) {
     viewer,
     battle,
     loadStage,
+    goStep,
     state,
     basemap: basemapLayers,
   };
@@ -246,9 +346,76 @@ function loadStage(index, animated = true) {
 
   battle.setStage([...locations.values(), ...shapes]);
   state.activeIndex = index;
+  state.stepIndex = 0;
+  state.stepPlaying = false;
+  state.stepElapsed = 0;
+  stepLastTick = 0;
   selectFeature(null);
-  frameStage(viewer, battle.features, battle.tilted, animated);
+  goStep(0, animated);
   viewer.scene.requestRender();
+}
+
+/**
+ * 进入某一推演步骤：过滤路线、更新战役节点、按史实步骤的相机参数定位。
+ */
+function goStep(index, animated = true, options = {}) {
+  const battle = state.battle;
+  const viewer = state.viewer;
+  if (!battle || !viewer) return;
+  const steps = stageSteps.value;
+  if (!steps.length) {
+    battle.clearStep();
+    battle.setStepMarkers([]);
+    frameStage(viewer, battle.features, state.tilted, animated);
+    return;
+  }
+  const next = Math.max(0, Math.min(index, steps.length - 1));
+  state.stepIndex = next;
+  state.stepElapsed = 0;
+  state.stepPlaying = Boolean(options.keepPlaying);
+  stepLastTick = 0;
+  const step = steps[next];
+  const activeDates = new Set(step.dates || []);
+  battle.setStep(activeDates);
+  battle.setStepMarkers(resolveMarkers(step.markers));
+  if (!frameStep(viewer, step, state.tilted, animated))
+    frameStage(viewer, battle.features, state.tilted, animated);
+  selectFeature(null);
+  viewer.scene.requestRender();
+}
+
+function toggleStepPlay() {
+  if (!state.ready || !stageSteps.value.length) return;
+  if (state.stepPlaying) {
+    state.stepPlaying = false;
+    stepLastTick = 0;
+    return;
+  }
+  if (
+    state.stepIndex === stageSteps.value.length - 1 &&
+    state.stepElapsed >= state.stepDuration
+  )
+    goStep(0, true, { keepPlaying: true });
+  state.stepPlaying = true;
+  stepLastTick = 0;
+  state.viewer?.scene.requestRender();
+}
+
+function nextStep() {
+  if (state.stepIndex < stageSteps.value.length - 1)
+    goStep(state.stepIndex + 1, true);
+}
+
+function prevStep() {
+  if (state.stepIndex > 0) goStep(state.stepIndex - 1, true);
+}
+
+function seekStep(index) {
+  goStep(index, true);
+}
+
+function cycleStepSpeed() {
+  state.stepSpeed = state.stepSpeed === 1 ? 1.5 : state.stepSpeed === 1.5 ? 2 : 1;
 }
 
 function enter() {
@@ -256,6 +423,7 @@ function enter() {
   const battle = state.battle;
   if (!state.ready || !viewer || !battle) return;
   state.entered = true;
+  state.stepPlaying = false;
   battle.animation.open = true;
   viewer.resize();
   loadStage(0, false);
@@ -264,6 +432,8 @@ function enter() {
 function back() {
   state.entered = false;
   state.panelOpen = false;
+  state.stepPlaying = false;
+  stepLastTick = 0;
   if (!state.battle) return;
   state.battle.animation.open = false;
   state.battle.animation.refresh();
@@ -311,17 +481,23 @@ function toggleTilt() {
   if (!state.battle || !state.viewer) return;
   state.tilted = !state.tilted;
   state.battle.tilted = state.tilted;
-  frameStage(state.viewer, state.battle.features, state.tilted, true);
+  if (activeStep.value)
+    frameStep(state.viewer, activeStep.value, state.tilted, true);
+  else
+    frameStage(state.viewer, state.battle.features, state.tilted, true);
 }
 
 function resetView() {
   if (!state.battle || !state.viewer) return;
-  frameStage(
-    state.viewer,
-    state.battle.features,
-    state.battle.tilted,
-    true,
-  );
+  if (activeStep.value)
+    frameStep(state.viewer, activeStep.value, state.tilted, true);
+  else
+    frameStage(
+      state.viewer,
+      state.battle.features,
+      state.tilted,
+      true,
+    );
 }
 
 function zoomIn() {
@@ -358,6 +534,12 @@ function destroy() {
   state.entered = false;
   state.selected = null;
   state.panelOpen = false;
+  state.stepPlaying = false;
+  state.operationStages = [];
+  state.sources = [];
+  state.stepIndex = 0;
+  stepLastTick = 0;
+  markerIndex = new Map();
   basemapLayers = null;
   state.basemapAvailable = false;
   delete window.chishuiScene;
@@ -367,6 +549,12 @@ export function useBattleMap() {
   return {
     state,
     activeStage,
+    stageOperation,
+    stageSteps,
+    activeStep,
+    stepCount,
+    stepLabel,
+    stepProgress,
     summaryParts,
     layers,
     basemapItems,
@@ -379,6 +567,12 @@ export function useBattleMap() {
     back,
     goStage,
     loadStage,
+    goStep,
+    toggleStepPlay,
+    nextStep,
+    prevStep,
+    seekStep,
+    cycleStepSpeed,
     selectFeature,
     toggleLayer,
     toggleBasemap,

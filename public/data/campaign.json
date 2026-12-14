@@ -61,6 +61,7 @@
     "minimumLevel": 1,
     "maximumLevel": 18
   },
+  "operations": "operations.json",
   "shared": "places.geojson",
   "river": "river.geojson"
 }

@@ -56,7 +56,7 @@ export class RouteAnimation {
     this.scene.preRender.addEventListener(() => this.update());
   }
 
-  add(line, category, style, entity) {
+  add(line, category, style, entity, date = null) {
     const route = measureLine(line);
     if (route.length < 1) return;
     if (!this.groups.has(category))
@@ -82,7 +82,7 @@ export class RouteAnimation {
         disableDepthTestDistance: Infinity,
       }),
     );
-    this.routes.push({ ...route, group, arrows });
+    this.routes.push({ ...route, group, arrows, date, active: false });
   }
 
   clear() {
@@ -90,6 +90,17 @@ export class RouteAnimation {
     this.routes = [];
     this.elapsed = 0;
     this.lastTime = null;
+  }
+
+  setStep(activeDates) {
+    for (const route of this.routes) {
+      route.active = !activeDates || !route.date || activeDates.has(route.date);
+      if (!route.active)
+        for (const arrow of route.arrows) arrow.show = false;
+    }
+    this.elapsed = 0;
+    this.lastTime = null;
+    this.scene.requestRender();
   }
 
   refresh() {
@@ -104,7 +115,7 @@ export class RouteAnimation {
       this.elapsed += (now - this.lastTime) / 1000;
     this.lastTime = playing ? now : null;
     for (const route of this.routes) {
-      if (!route.group.show) continue;
+      if (!route.active || !route.group.show) continue;
       route.arrows.forEach((arrow, index) => {
         arrow.show = this.moving || index === 0;
         if (!arrow.show) return;

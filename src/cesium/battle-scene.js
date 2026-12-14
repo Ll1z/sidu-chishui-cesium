@@ -35,10 +35,11 @@ function label(text, color, offset = 0) {
 
 /** 把 GeoJSON 专题要素转成 Cesium Entity，按 12 类图层分别管理。 */
 export class BattleScene {
-  constructor(viewer, terrain, icons, river) {
+  constructor(viewer, terrain, icons, river, markerIcons) {
     this.viewer = viewer;
     this.elevation = terrain.elevation;
     this.animation = new RouteAnimation(viewer, terrain.elevation, icons);
+    this.markerIcons = markerIcons;
     this.layers = new Map();
     this.features = [];
     this.labelEntries = [];
@@ -50,6 +51,9 @@ export class BattleScene {
       this.layers.set(name, source);
     }
     this.featureForEntity = new WeakMap();
+    this.routeEntries = [];
+    this.stepMarkerSource = new C.CustomDataSource("战役节点");
+    viewer.dataSources.add(this.stepMarkerSource);
     for (const feature of river.features)
       if (feature.geometry) this.addShape(feature, "赤水河");
     this.labelsDirty = true;
@@ -132,6 +136,8 @@ export class BattleScene {
       const style = routeStyles[category] || { color: "#71c6d8" };
       const isDefence = category.includes("防御");
       const dashed = isDefence || style.dash;
+      const baseWidth = isDefence ? 4 : 2.6;
+      const date = attributes.日期 || null;
       const material = dashed
         ? new C.PolylineDashMaterialProperty({
             color: css(style.color),
@@ -144,13 +150,19 @@ export class BattleScene {
           polyline: {
             positions: coordinates3D(line),
             material,
-            width: isDefence ? 4 : 2.6,
+            width: baseWidth,
             clampToGround: true,
             zIndex: category === "赤水河" ? 1 : 4,
           },
         });
+        this.routeEntries.push({
+          kind: "line",
+          entity,
+          date,
+          category,
+        });
         if (style.arrow) {
-          this.animation.add(line, category, style, entity);
+          this.animation.add(line, category, style, entity, date);
           if (attributes.name) {
             const position = this.position(
               line[Math.floor((line.length - 1) / 2)],
@@ -159,12 +171,20 @@ export class BattleScene {
               position,
               label: label(attributes.name, style.color, 3),
             });
+            this.routeEntries.push({
+              kind: "label",
+              entity: nameEntity,
+              date,
+              category,
+              route: true,
+            });
             this.labelEntries.push({
               entity: nameEntity,
               position,
               category,
               text: attributes.name,
               priority: 2,
+              route: true,
             });
           }
         }
@@ -206,13 +226,117 @@ export class BattleScene {
     this.animation.clear();
     for (const [name, source] of this.layers)
       if (name !== "赤水河") source.entities.removeAll();
+    this.routeEntries = this.routeEntries.filter(
+      (entry) => entry.category === "赤水河",
+    );
     this.labelEntries = [];
+    this.stepMarkerSource.entities.removeAll();
     this.features = features;
-    for (const feature of features) this.addShape(feature);
+    for (const feature of features) {
+      if (feature.geometry?.type.endsWith("LineString")) continue;
+      this.addShape(feature);
+    }
     for (const [category, group] of this.animation.groups)
       group.show = this.layers.get(category).show;
     this.labelEntries.sort((a, b) => a.priority - b.priority);
     this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+
+  /**
+   * 按当前推演步骤重建路线：只添加当前步骤日期对应的线段，
+   * 避免运行时对贴地折线切换 show 触发 Cesium GroundPolyline 批次问题。
+   */
+  setStep(activeDates) {
+    this.highlight(null);
+    this.animation.clear();
+    const kept = [];
+    for (const entry of this.routeEntries) {
+      if (entry.category === "赤水河") {
+        kept.push(entry);
+        continue;
+      }
+      this.layers.get(entry.category)?.entities.remove(entry.entity);
+    }
+    this.routeEntries = kept;
+    this.labelEntries = this.labelEntries.filter((entry) => !entry.route);
+
+    for (const feature of this.features) {
+      if (!feature.geometry?.type.endsWith("LineString")) continue;
+      if (
+        activeDates &&
+        feature.properties?.日期 &&
+        !activeDates.has(feature.properties.日期)
+      )
+        continue;
+      this.addShape(feature, featureCategory(feature));
+    }
+
+    for (const [category, group] of this.animation.groups)
+      group.show = this.layers.get(category).show;
+    this.animation.setStep(activeDates);
+    this.labelEntries.sort((a, b) => a.priority - b.priority);
+    this.labelsDirty = true;
+    this.viewer.scene.requestRender();
+  }
+
+  clearStep() {
+    this.setStep(null);
+  }
+
+  setStepMarkers(markers = []) {
+    this.stepMarkerSource.entities.removeAll();
+    const icons = {
+      battle: "战役-战斗",
+      crossing: "战役-渡口",
+      decision: "战役-决策",
+      objective: "战役-目标",
+    };
+    for (const marker of markers) {
+      const [lon, lat] = marker.coordinates;
+      const ground = this.elevation(lon, lat);
+      const icon = icons[marker.kind] || icons.objective;
+      // 已有专题点位的名称不再重复标注，只显示战役节点图标。
+      const hasPlaceLabel = this.labelEntries.some(
+        (entry) => entry.text === marker.name,
+      );
+      const graphics = {
+        position: C.Cartesian3.fromDegrees(lon, lat, ground + 18),
+        billboard: {
+          image:
+            this.markerIcons?.get(icon) ||
+            assetUrl("assets/" + icon + ".svg"),
+          width: 34,
+          height: 34,
+          verticalOrigin: C.VerticalOrigin.BOTTOM,
+          disableDepthTestDistance: Infinity,
+        },
+        ellipse: {
+          semiMajorAxis: 900,
+          semiMinorAxis: 900,
+          height: ground + 6,
+          material: css("#f1c675").withAlpha(0.13),
+          outline: true,
+          outlineColor: css("#f1c675").withAlpha(0.55),
+          outlineWidth: 2,
+        },
+      };
+      if (!hasPlaceLabel) {
+        graphics.label = {
+          text: marker.label || marker.name,
+          font: "bold 13px Microsoft YaHei, sans-serif",
+          fillColor: css("#f4d79a"),
+          outlineColor: css("#1a241d"),
+          outlineWidth: 3,
+          style: C.LabelStyle.FILL_AND_OUTLINE,
+          horizontalOrigin: C.HorizontalOrigin.CENTER,
+          verticalOrigin: C.VerticalOrigin.TOP,
+          pixelOffset: new C.Cartesian2(0, 6),
+          disableDepthTestDistance: Infinity,
+        };
+      }
+      this.stepMarkerSource.entities.add(graphics);
+    }
     this.viewer.scene.requestRender();
   }
 

@@ -1,6 +1,6 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
-「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势。CesiumJS、本地专题影像与地形数据随工程分发；全球影像、行政区划标注和省级界线通过天地图在线服务加载，需要网络和有效 token。Node.js 只用于开发与构建。
+「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势，并在每个阶段内提供按史实分步的战役推演。CesiumJS、本地专题影像与地形数据随工程分发；全球影像、行政区划标注和省级界线通过天地图在线服务加载，需要网络和有效 token。Node.js 只用于开发与构建。
 
 > 原「原生 JavaScript + 直接加载 vendor/Cesium」版本保存在 Git 初始提交中，可随时检出对照。
 
@@ -45,6 +45,19 @@ Cesium 默认鼠标操作在本工程中保留：
 | `Shift` + 左键拖动 | 自由环视 |
 
 正俯视时相机 pitch 约 -89.9°，中键**向下**拖会被 Cesium 的 -90° 限位挡住，**向上**拖即可开始倾斜；也可以点右上角 `◩` 直接切换到倾斜视角。
+
+## 分步战役推演
+
+四个阶段共 **15 个步骤**（一渡 4、二渡 4、三渡 3、四渡 4），数据在 `public/data/operations.json`：
+
+- 每个步骤用 `dates` 精确匹配 GeoJSON 要素的 `日期` 字段；已校验四个阶段的所有路线日期都有归属，没有遗漏。
+- 只显示当前步骤的路线并播放箭头，其他步骤的路线隐藏，避免不同日期的行军方向同时铺在图上造成“时空压缩”。
+- 每个步骤有独立的 `camera` 参数（中心、距离、俯仰、航向），切换步骤时相机平滑飞行；`◩` 在当前步骤的俯视/倾斜之间切换，`⌖` 回到当前步骤。
+- 底部“战役推演”控制台支持：上一步、播放/暂停、下一步、点击分段跳转、1×/1.5×/2× 倍速。
+- 键盘：`空格` 播放/暂停，`←` / `→` 上一步/下一步。
+- 右侧栏同步显示当前步骤的日期、地点、战术要点、战果和“史料依据”。
+
+推演遵循“史实优先”原则：步骤日期、地点、部队番号和战果参考中国军网、人民网等公开史料；**路线坐标沿用工程原有 GeoJSON**，按历史日期分步显示，不臆造新的部队或路线。详细来源见文末“史实依据”。
 
 ## 全球底图与行政区划标注
 
@@ -93,7 +106,9 @@ src/
     CoverView.vue          封面
     AppHeader.vue          标题栏、返回、全屏
     MapStage.vue           地图容器、指北针、地图工具、移动端面板按钮
-    InfoRail.vue           阶段说明、要素详情、行军动画、图层图例
+    StepIntro.vue          当前步骤标题/日期/摘要卡
+    OperationPlayer.vue    推演播放、步骤跳转、倍速控制台
+    InfoRail.vue           阶段说明、当前步骤、要素详情、行军动画、图层图例
     StageTimeline.vue      底部四阶段时间轴
   stores/
     battle-map.js          唯一场景的状态与动作
@@ -104,15 +119,16 @@ src/
     terrain.js             本地 Int16 高程栅格 + CustomHeightmapTerrainProvider
     viewer.js              Viewer 配置、影像、相机取景
     tianditu.js            天地图 WMTS 全球影像、行政区划注记、省级界线
-    battle-scene.js        GeoJSON → Cesium Entity，12 类图层
+    battle-scene.js        GeoJSON → Cesium Entity，12 类图层、步骤路线重建、战役节点
     route-animation.js     行军箭头动画
+    marker-icons.js        战役节点 SVG 预渲染为 canvas 纹理
     layers.js              图层分类、配色、图例
   styles/
     main.css               全局样式（沿用原设计）
 public/
-  data/                    专题数据（campaign.json、4 个阶段、地名、赤水河）
+  data/                    专题数据（campaign.json、operations.json、4 个阶段、地名、赤水河）
   terrain/                 本地高程栅格与 catalog.json
-  assets/                  影像、图例、箭头、封面
+  assets/                  影像、图例、箭头、战役节点图标、封面
   vendor/Cesium/           CesiumJS 发行版及许可
 preview.py                 零依赖静态预览脚本（服务 dist）
 启动演示.cmd               Windows 一键预览
@@ -125,7 +141,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 1. **Cesium 先于 Vue**：`src/main.js` 先调用 `loadCesium()`（`src/cesium/loader.js`）注入 `Widgets/widgets.css` 与 `Cesium.js`，成功后再动态 `import('./App.vue')`。这样所有 `src/cesium/*` 模块在求值时都能拿到 `window.Cesium`，同时 Cesium 不进入 Vite 的模块图，Workers/Assets 仍按 `CESIUM_BASE_URL` 从 `public/vendor/Cesium/` 原样加载。
 2. **状态与引擎分离**：`battle-map.js` 用 `shallowReactive` 保存 `viewer`、`battle`、阶段索引、图层可见性、选中要素等；Cesium 原生对象只放在顶层，避免被 Vue 深度代理。组件只读 `state` 并调用 `enter / goStage / toggleLayer / ...` 等动作。
 3. **资源路径**：`assetUrl()` 以 `document.baseURI` 为基准；`vite.config.js` 的 `base: './'` 与 `build.assetsDir: 'static'` 保证构建产物可放在任意子目录，且不与 `public/assets` 重名。
-4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, state, basemap }`，方便在控制台检查或由宿主平台调用；`basemap` 中包含天地图影像、注记和界线图层对象。
+4. **宿主入口**：初始化完成后保留 `window.chishuiScene = { viewer, battle, loadStage, goStep, state, basemap }`，方便在控制台检查或由宿主平台调用；`goStep(index)` 可直接切换推演步骤，`basemap` 中包含天地图影像、注记和界线图层对象。
 
 ## 从原生版迁移的对应关系
 
@@ -150,6 +166,10 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 | --- | --- |
 | 初始选章、封面、整体交互 | `src/App.vue`、`src/stores/battle-map.js` |
 | 阶段标题、日期、简介、影像范围、天地图配置 | `public/data/campaign.json` |
+| 分步推演步骤、相机、节点、史料 | `public/data/operations.json` |
+| 推演控制台/步骤卡 | `src/components/OperationPlayer.vue`、`StepIntro.vue` |
+| 步骤状态、播放时钟、相机驱动 | `src/stores/battle-map.js`、`src/cesium/viewer.js` |
+| 路线按步骤重建、战役节点 | `src/cesium/battle-scene.js`、`src/cesium/route-animation.js` |
 | 全球底图、行政区划注记、省级界线 | `src/cesium/tianditu.js`、`public/data/campaign.json` |
 | 行军路线、地名、河流 | `public/data/stage-1.geojson` 至 `stage-4.geojson`、`places.geojson`、`river.geojson` |
 | 箭头速度、间隔、大小 | `src/cesium/route-animation.js` 顶部的 `movement` |
@@ -164,7 +184,9 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 ## 数据与资源
 
 - **阶段**：一渡 1 月 29 日、二渡 2 月 18—21 日、三渡 3 月 16—17 日、四渡 3 月 21—22 日；`campaign.json` 的 `stages` 顺序即界面顺序，描述中成对的 `==` 表示加粗。
+- **分步推演**：`operations.json` 定义 4 个阶段、15 个步骤、5 条公开史料来源；步骤 `dates` 与 GeoJSON 的 `日期` 一一对应，`camera` 控制每一步的观察中心与俯仰。
 - **要素**：6 个 GeoJSON 共 539 个 Feature；阶段数据由 ArcGIS 导出，坐标系 `EPSG:4490`，坐标顺序为经度、纬度。
+- **战役节点**：`public/assets/战役-战斗.svg`、`战役-渡口.svg`、`战役-决策.svg`、`战役-目标.svg`，在步骤中按地名点落到地图上；鲁班场使用公开地名坐标补充。
 - **地形**：1 个 2000×1540 的区域网格 + 6 个 300×260 的渡口/关隘局部网格（土城、元厚、太平、二郎、茅台、娄山关）。
 - **专题图层**：12 类——红军/国民党军的行动、进攻、撤退、防御、集结，加歼灭地区、渡口与关隘、地名、赤水河。
 - **全球底图与标注**：天地图 WMTS 的 `img_w`（全球影像）、`cva_w`（矢量中文注记，含行政区划和地名）、`ibo_w`（省级以上境界线）；token 与图层名在 `campaign.json` 的 `tianditu` 节点，需要外网。
@@ -190,7 +212,7 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 ## 嵌入已有球平台
 
-`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage`、`basemap` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
+`window.chishuiScene` 暴露 `viewer`、`battle`、`loadStage`、`goStep`、`basemap` 和响应式 `state`。如需在宿主已有的 Cesium Viewer 内渲染，可复用 `src/cesium/battle-scene.js` 的 `BattleScene`、`src/cesium/route-animation.js` 与 `src/cesium/data.js`，由宿主传入自己的 `viewer`、`elevation(经度, 纬度)`、箭头纹理和河流数据，再调用 `setStage(features)` 与 `setStep(activeDates)`。球平台若使用 SuperMap iClient 3D，需在宿主环境联调。
 
 注意：`src/cesium/*` 依赖全局 `Cesium`。接入宿主时，确保在模块求值前已经加载 CesiumJS，或把 `const C = window.Cesium` 改为宿主注入。
 
@@ -198,8 +220,21 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 - 不要把 `viewer`、`battle`、Entity 等 Cesium 对象放进 `reactive()`；`shallowReactive` 只代理顶层字段。
 - 数据加载、场景创建都集中在 `src/stores/battle-map.js`；组件不直接操作 Cesium。
+- 推演步骤在 `public/data/operations.json`：步骤的 `dates` 必须与 GeoJSON 要素的 `日期` 字段一致，新增或调整路线日期后要同步步骤，否则该路线不会出现在推演中。
 - `npm run build` 会先清空 `dist/`（`prebuild`），避免残留旧哈希文件。
-- 项目当前没有单元测试；UI 变更后请至少运行 `npm run build`，并在浏览器中检查封面、进入专题、切阶段、点选要素、图层开关和移动端面板。
+- 项目当前没有单元测试；UI 变更后请至少运行 `npm run build`，并在浏览器中检查封面、进入专题、切阶段、逐步播放、倍速/键盘、点选要素、图层开关和移动端面板。
+
+## 史实依据
+
+推演文本、日期、地点、部队番号和战果主要参考以下公开史料：
+
+- [中国军网：四渡赤水 神来之笔](http://www.81.cn/zt/2026nzt/czsl90zn/sdcs/wz_253173/16483378.html)
+- [中国军网：四渡赤水战役（1935年）](http://www.81.mil.cn/2018byzt/2018-07/31/content_9238267.htm)
+- [人民网：第八章 四渡赤水（上）](http://dangshi.people.com.cn/n1/2016/0814/c406330-28634764.html)
+- [人民网：第九章 四渡赤水（下）](http://dangshi.people.com.cn/gb/n1/2016/0814/c406330-28634785.html)
+- [人民网：娄山关大捷](http://dangshi.people.com.cn/BIG5/n1/2019/0712/c85037-31230667.html)
+
+边界说明：本工程的路线几何沿用原有 GeoJSON 数据，只按史料日期做分步显示和相机组织，没有重新测绘或虚构行军路线；步骤中的具体日期与战果以史料为准。若需要进一步把路线坐标校正到某一版权威战役图，应在现有数据基础上逐段核对后替换，而不是凭示意重绘。
 
 ## 许可与来源
 

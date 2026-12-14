@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useBattleMap } from "../stores/battle-map.js";
+import StepIntro from "./StepIntro.vue";
+import OperationPlayer from "./OperationPlayer.vue";
 
 const {
   state,
@@ -32,11 +34,12 @@ onBeforeUnmount(destroy);
     >
       N<span>▲</span>
     </div>
+    <StepIntro />
     <div class="map-tools">
       <button
         id="reset"
-        title="定位本阶段"
-        aria-label="定位本阶段"
+        title="定位当前步骤"
+        aria-label="定位当前步骤"
         @click="resetView"
       >
         ⌖
@@ -63,5 +66,6 @@ onBeforeUnmount(destroy);
     >
       图例与详情
     </button>
+    <OperationPlayer />
   </section>
 </template>
