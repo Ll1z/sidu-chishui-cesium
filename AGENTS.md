@@ -1,0 +1,267 @@
+# AGENTS.md · 四渡赤水 Cesium/Vue 交互专题
+
+> 给后续 agent / 开发者：先读本文件，再读 `README.md`。本项目是**历史战役交互地图**，不是普通 Web 页面；历史准确性、双模式交互和已有视觉规范优先于重构。
+
+## 1. 项目一句话
+
+用 Vue 3 + CesiumJS 在浏览器中还原 1935 年中央红军四渡赤水的行军与战斗过程，提供两套共享同一张地图的模式：
+
+- **战役推演**：4 个阶段、23 个可自由浏览的步骤，是系统的基本盘。
+- **场景演示**：15 个 FILE 镜头场景的可交互版本，有镜头、高程夸张、场景说明、数据条、时间轴特效，可在顶部切换。
+
+不能把项目改成固定视频，也不能为了场景演示破坏 23 步推演。
+
+## 2. 快速开始
+
+要求 Node.js `^20.19.0 || >=22.12.0`。
+
+```bash
+npm install
+npm run dev        # Vite 开发服务器，默认 5173
+npm run build      # 生成 dist/
+npm run preview    # Vite 预览 dist（默认 4173）
+```
+
+无 Node 的演示环境可用已构建的 `dist/`：
+
+```bash
+py -3 preview.py --port 4199 --no-browser
+# 或 python preview.py --port 4199 --no-browser
+```
+
+当前本地演示服务：`http://127.0.0.1:4199/`（仅本机）。
+
+### 首次验收清单
+
+1. `npm run build` 无报错。
+2. 打开页面 → 点封面“进入战役地图”。
+3. 检查 23 个步骤可切换、镜头/路线/侧栏/时间轴正常。
+4. 点右上“场景演示”，逐场检查 15 个场景，再退出回推演。
+5. 键盘：`空格` 播放/暂停、`←`/`→` 前后、`Esc` 退出场景。
+6. 缩放/旋转地图，确认场景模式仍可交互。
+
+## 3. 技术栈与关键约束
+
+- Vue 3.5 `<script setup>` + Vite 7，原生 CSS。
+- 无 Vue Router、无 Pinia、无 TypeScript、无测试框架。
+- CesiumJS **1.130.1 以 vendored 形式**放在 `public/vendor/Cesium/`，通过 `index.html` 全局加载，不要改成 npm import。
+- 单模块级 `shallowReactive` store：`src/stores/battle-map.js`。
+- Cesium 对象不放进深层响应式；大数组/实体用普通对象和 `WeakMap`。
+- 数据都是 UTF-8 中文 JSON/GeoJSON；Windows 终端显示乱码不代表文件损坏，编辑时保持 UTF-8。
+- 底图是历史地貌栅格 + 区域底图；天地图现代影像默认关闭。
+
+## 4. 目录速查
+
+```text
+index.html                 Cesium 全局脚本 + /src/main.js 入口
+src/main.js                createApp(App)
+src/App.vue                封面/主界面切换；场景模式隐藏侧栏与时间轴
+src/components/            地图舞台、步骤卡、场景卡、双播放器、侧栏、章节、封面
+src/stores/battle-map.js   唯一 store：加载、阶段、步骤、场景、镜头、自动播放、键盘...
+src/cesium/
+  viewer.js                 viewer 初始化、底图、相机 frameStep/frameStage
+  battle-scene.js          战斗场景核心：路线/面/标记/场景覆盖层/行军线预览
+  route-animation.js       路线箭头动画
+  data.js                  campaign 清单与数据加载
+  loader.js / terrain.js   资源与地形
+  layers.js                图层定义、类别、路线样式
+  area-patterns.js         集结地域斜线/交叉线材质
+  marker-icons.js          SVG 图标 → canvas 纹理
+  tianditu.js              天地图（默认关闭）
+public/data/               campaign.json / operations.json / scenes.json / GeoJSON
+public/assets/             底图、地形、图标等
+public/terrain/            Cesium 地形/瓦片资源
+public/vendor/Cesium/      1.130.1 运行库
+FILE/                      用户提供的 15 镜脚本/配音/素材说明；不是运行时依赖
+README.md                  详细功能与视觉说明
+```
+
+`FILE/` 目前是**未跟踪目录**，不要擅自提交、改写或删除；除非用户明确要求。运行时不读取该目录。
+
+## 5. 数据模型
+
+### 5.1 `public/data/campaign.json`
+
+总清单：
+
+- `stages[]`：4 个阶段（一渡/二渡/三渡/四渡），指向 `stage-1..4.geojson`。
+- `raster[]`：区域底图、战役地形图及其经纬度范围。
+- `tianditu`：天地图配置（默认隐藏）。
+- `operations`：`operations.json`。
+- `scenes`：`scenes.json`。
+- `shared`：`places.geojson`。
+- `river`：`river.geojson`。
+
+### 5.2 `public/data/operations.json`
+
+- 4 个阶段，共 **23 步**（6/5/5/7）。
+- 每步字段包括：`id/title/date/type/summary/intent/maneuver/red/blue/outcome/sources`、
+  `dates`（匹配 GeoJSON 的 `日期`）、`categories`（本步显示图层）、`camera`、`markers`、
+  `phases`、可选 `intentArrow`、`battleArea`、`annotations`、`detailBase`。
+- `balance` 是兵力对比；`sources` 是公开史料来源。
+- 步骤/日期/部队/战果修改前必须查证公开史料；不要为了画面好看臆造。
+
+### 5.3 `public/data/scenes.json`
+
+15 个场景，每场主要字段：
+
+```json
+{
+  "id": "S03",
+  "title": "青杠坡：葫芦形谷地",
+  "stage": 0,
+  "step": 2,
+  "duration": 13000,
+  "camera": { "lon": 106.04, "lat": 28.27, "range": 46000, "pitch": -56, "heading": 0 },
+  "exaggeration": 1.3,
+  "caption": "...",
+  "data": [{ "label": "赤水河", "value": "523 km" }],
+  "labels": [{ "text": "青杠坡", "lon": 106.0367, "lat": 28.2623, "color": "#f0b34f", "size": 16 }],
+  "lines": [{ "points": [[lon, lat], [lon, lat]], "color": "#e0b14f", "dash": false, "label": "浮桥" }],
+  "areas": [{ "lon": 106.04, "lat": 28.262, "radius": 4500, "color": "#e0b14f", "label": "葫芦形谷地" }],
+  "categories": ["红军行动方向"],
+  "hideRoutes": false,
+  "hideMarkers": false,
+  "hideAssembly": false,
+  "detailBase": true,
+  "overview": false,
+  "effects": [
+    { "at": 3500, "resizeArea": { "id": "pocket", "radius": 3200 } },
+    { "at": 5500, "line": { "points": [[...], [...]], "color": "#e08c3f", "dash": true } }
+  ]
+}
+```
+
+- `duration` 单位毫秒。
+- `effects[].at` 是场景内时间（毫秒）。
+- 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
+- `overview:true` 用四阶段代表路线做总览（当前每阶段最多 2 条，见 `BattleScene.setOverview`）。
+- 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
+
+### 5.4 历史数据
+
+- `places.geojson`：共享地名/要点，坐标已按公开资料修正。
+- `stage-*.geojson`：各阶段路线、区域、战斗要素；`日期` 字段被步骤 `dates` 精确匹配。
+- `river.geojson`：赤水河。
+- 关键点坐标（已修正，勿随意改）：遵义 `[106.927,27.696]`、青杠坡 `[106.0367,28.2623]`、土城 `[106.0043,28.2667]`、元厚 `[105.9367,28.3674]`、太平渡 `[106.0365,28.142]`、二郎滩 `[106.18,28.15]`、茅台 `[106.3738,27.8604]`、娄山关 `[106.854,28.026]`。
+
+## 6. 运行时架构
+
+### 6.1 Store
+
+`src/stores/battle-map.js` 是唯一状态入口。关键状态：
+
+- 基础：`ready/entered/loadingMap/selected/panelOpen/tilted/motion`
+- 阶段步骤：`activeIndex/stepIndex/stepPlaying/stepElapsed/stepDuration/stepSpeed`
+- 场景：`scenes/sceneMode/sceneFading/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`
+- 加载数据：`operationStages/sources/balance/features/...`
+
+关键流程：
+
+- `init()`：初始化 viewer、BattleScene、数据、事件、时钟。
+- `loadStage(index)`：加载阶段要素，按名称/类别/类型去重共享点和阶段点。
+- `goStep(index, animated, options)`：按 `dates/categories` 重建路线、节点、相机。
+- `loadScene(index, animated, options)`：**带淡入淡出转场**，`applyScene()` 在 380ms 后真正换内容。
+- `enterSceneMode/exitSceneMode/nextScene/prevScene/seekScene/toggleScenePlay/cycleSceneSpeed`
+- `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场。
+- 进入场景时保存 `sceneReturn`，退出恢复原来的阶段/步骤。
+
+### 6.2 场景模式 UI
+
+- `App.vue`：`InfoRail` 和 `StageTimeline` 在场景模式隐藏。
+- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；还包含全屏地图和 `.scene-fade` 转场遮罩。
+- `SceneIntro.vue`：场景标题/副标题/说明/数据条。
+- `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、退出；键盘控制。
+- `AppHeader.vue`：模式切换、返回封面、全屏。
+
+### 6.3 `BattleScene`
+
+`src/cesium/battle-scene.js` 负责：
+
+- 按类别/日期构建路线、防区带、面、点、标签。
+- 路线端点吸附 + Chaikin 平滑 + 法线箭头动画。
+- 场景覆盖层 `setSceneOverlays(scene)`：标签/线/面。
+- 场景模式 `setSceneMode(true)`：隐藏普通标签。
+- 场景总览 `setOverview(stages)`：四阶段代表路线，分阶段颜色。
+- 场景时间轴效果对应方法：`updateSceneLabel`、`resizeArea`、`focusOverviewStage`。
+- 行军线逐段生长：
+  - `setStep()` 调用 `scheduleReveal()`；两帧后再开始，避免首帧编译/瓦片加载吃掉动画。
+  - 最多 **3 条红军主行动路线**进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸，并带前端光点。
+  - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
+  - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
+- 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
+
+### 6.4 场景转场
+
+- `frameStep` 支持第 5 个 `duration` 参数；场景默认 1.9s，步骤默认 0.9s，场景内 camera effect 1.3s。
+- 切换场景：`sceneFading=true` → 0.38s 后 `applyScene` → `sceneFading=false`；CSS 遮罩淡入淡出；场景卡有入场动画。
+- 转场期间 `sceneTick` 暂停，避免时间轴提前推进。
+
+## 7. 修改规则（重要）
+
+1. **先读 `README.md` 相关章节和本文件**，再动代码。
+2. 历史数据优先级最高。日期、地点、部队、战果、路线坐标必须能追溯到公开史料；不确定就不加。
+3. 保留双模式：23 步推演 + 15 场景演示。不要为了场景动画重写掉步骤模式。
+4. 场景特效可以加，但必须：
+   - 不破坏 15 场景的镜头/时长；
+   - 不把意图箭头/示意路线写成实际路线；
+   - 不在每帧重建整张路网；
+   - 动画可在 `loadingMap`/转场/后台时暂停。
+5. 新增/修改场景字段时同步更新 `scenes.json`、README 和本文件的字段说明。
+6. 修改相机/底图时检查局部地形图范围（100–109°E、23.5–30°N）和区域底图，避免出现矩形边。
+7. 修改 `operations.json` 后至少跑一遍 23 步浏览器回归；修改 `scenes.json` 后逐场检查 15 场景。
+8. 不要无授权 force push、重写历史或提交 `FILE/`、`dist/`、`.tmp/`、`node_modules/`。
+9. 用户使用中文交流；回复用中文。
+
+## 8. 验证方式
+
+最低要求：
+
+```bash
+npm run build
+```
+
+浏览器手动/自动化检查：
+
+- 15 场景逐场：标题、镜头、说明、数据条、覆盖层、特效时间点。
+- 23 步：每步标记、日期路线、侧栏、相机、播放。
+- 退出场景：侧栏/时间轴恢复，阶段/步骤回到进入前。
+- 移动端 390×844：场景卡、15 段播放器、头部按钮不溢出。
+- 控制台无异常；MapStage 无残留遮罩。
+
+历史数据修改时额外核对：
+
+- 日期与 GeoJSON `日期` 字段一致；
+- 路线端点在地名/渡口坐标上；
+- 战斗/会议/渡口位置与公开资料一致。
+
+## 9. 已知边界
+
+- 没有配音、SRT、素材卡片、录屏/4:04 成片导出；这些属于 FILE 的后期交付流程，不在交互系统内。
+- S14 是简化总览（每阶段最多 2 条代表路线），不是全部 54 条路线。
+- 路线逐段生长目前只覆盖最多 3 条红军主路线；其他路线和作战要素在转场遮罩下统一淡入，以保证性能。
+- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；路线上的标签和箭头没有逐帧延迟。
+- 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
+- 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
+- 尚未配置 Gitee remote（截至本文件生成时）；推送后应补充仓库 URL 到 README/本文件。
+
+## 10. 当前 Git 基线
+
+- 分支：`master`
+- 最近提交：
+  - `2665c89` 平滑场景转场与行军线逐段生长
+  - `0f7a464` 场景时间轴特效与逐阶段总览
+  - `ac1f3b6` 精修场景镜头、图层与总览表现
+  - `45c6743` 新增可交互的 15 场景演示模式
+- 工作树：除用户提供的未跟踪 `FILE/` 外应保持干净。
+- 推送前先 `git status`；不要把 `FILE/` 一起提交，除非用户明确要求。
+
+## 11. 推荐阅读顺序
+
+1. `AGENTS.md`（本文件）
+2. `README.md`：功能、视觉、数据、场景模式
+3. `src/stores/battle-map.js`：状态与交互主流程
+4. `src/cesium/battle-scene.js`：地图表现核心
+5. `public/data/operations.json` + `public/data/scenes.json`：内容数据
+6. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
+7. `src/cesium/viewer.js`：底图与相机
