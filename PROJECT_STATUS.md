@@ -97,6 +97,7 @@
 - `AGENTS.md`：给后续 agent 的快速上手/约束/验证清单。
 - `PROJECT_STATUS.md`：本文件。
 - `FILE/`：用户提供的 15 镜脚本、字幕、素材说明、3:34 配音，已按要求纳入仓库。
+- 开源许可：**MIT License**，见根目录 [LICENSE](LICENSE)。
 - Gitee 仓库已推送：`master` 跟踪 `origin/master`。
 - 当前工作树干净。
 

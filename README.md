@@ -309,4 +309,6 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 ## 许可与来源
 
+本项目代码采用 **MIT License**，Copyright (c) 2026 li-longzhou，完整文本见 [LICENSE](LICENSE)。
+
 CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。历史地貌底图由 Mapzen 高程瓦片与区域专题影像生成；专题数据与原始区域影像来自天地图长征专题；可选的全球影像、行政注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；高程来自 Mapzen Terrain Tiles。使用与再分发请遵循各自来源的要求。

@@ -247,6 +247,7 @@ npm run build
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。
+- 本项目代码采用 MIT License，完整文本见根目录 `LICENSE`；CesiumJS/底图/专题数据的第三方许可见 `README.md`“许可与来源”。
 
 ## 10. 当前 Git 基线
 
