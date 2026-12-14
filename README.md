@@ -1,5 +1,8 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
+> Gitee 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>  
+> 新设备/新 agent 上手先读 [AGENTS.md](AGENTS.md)。
+
 「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势，并在每个阶段内提供按史实分步的战役推演。CesiumJS、本地专题影像与地形数据随工程分发；全球影像、行政区划标注和省级界线通过天地图在线服务加载，需要网络和有效 token。Node.js 只用于开发与构建。
 
 > 原「原生 JavaScript + 直接加载 vendor/Cesium」版本保存在 Git 初始提交中，可随时检出对照。

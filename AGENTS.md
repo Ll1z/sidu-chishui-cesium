@@ -1,5 +1,7 @@
 # AGENTS.md · 四渡赤水 Cesium/Vue 交互专题
 
+> 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
+>
 > 给后续 agent / 开发者：先读本文件，再读 `README.md`。本项目是**历史战役交互地图**，不是普通 Web 页面；历史准确性、双模式交互和已有视觉规范优先于重构。
 
 ## 1. 项目一句话
@@ -243,11 +245,12 @@ npm run build
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；路线上的标签和箭头没有逐帧延迟。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
-- 尚未配置 Gitee remote（截至本文件生成时）；推送后应补充仓库 URL 到 README/本文件。
+- Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。
 
 ## 10. 当前 Git 基线
 
-- 分支：`master`
+- 远程：`origin https://gitee.com/li-longzhou/sidu-chishui-cesium.git`
+- 分支：`master`（跟踪 `origin/master`）
 - 最近提交：
   - `2665c89` 平滑场景转场与行军线逐段生长
   - `0f7a464` 场景时间轴特效与逐阶段总览
