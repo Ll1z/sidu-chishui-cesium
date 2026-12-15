@@ -458,12 +458,15 @@
             "heading": 0
           },
           "label": {
-            "text": "天然岩石码头",
+            "text": "岩石码头",
             "lon": 106.19,
             "lat": 28.151,
             "color": "#e8c887",
-            "size": 12
-          }
+            "size": 12,
+            "offsetX": 34,
+            "offsetY": -2
+          },
+          "duration": 2
         },
         {
           "at": 9000,
@@ -473,7 +476,8 @@
             "range": 33000,
             "pitch": -48,
             "heading": 20
-          }
+          },
+          "duration": 2.2
         },
         {
           "at": 12000,
@@ -483,7 +487,8 @@
             "range": 42000,
             "pitch": -52,
             "heading": 0
-          }
+          },
+          "duration": 2.4
         }
       ]
     },
@@ -605,7 +610,8 @@
             "range": 40000,
             "pitch": -64,
             "heading": 0
-          }
+          },
+          "duration": 2.2
         },
         {
           "at": 13000,
@@ -614,7 +620,7 @@
             "lat": 27.99,
             "range": 82000,
             "pitch": -50,
-            "heading": 145
+            "heading": 35
           },
           "label": {
             "text": "遵义方向",
@@ -622,7 +628,8 @@
             "lat": 27.82,
             "color": "#e8c887",
             "size": 14
-          }
+          },
+          "duration": 2.8
         }
       ],
       "symbols": [

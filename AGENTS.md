@@ -177,7 +177,7 @@ README.md                  详细功能与视觉说明
 - `init()`：初始化 viewer、BattleScene、数据、事件、时钟。
 - `loadStage(index)`：加载阶段要素，按名称/类别/类型去重共享点和阶段点。
 - `goStep(index, animated, options)`：按 `dates/categories` 重建路线、节点、相机。
-- `loadScene(index, animated, options)`：**带淡入淡出转场**，`applyScene()` 在 380ms 后真正换内容。
+- `loadScene(index, animated, options)`：**无黑屏转场**；先启动 2.8s 相机飞行，约 650ms 后 `applyScene(..., { skipCamera: true })` 换内容。
 - `enterSceneMode/exitSceneMode/nextScene/prevScene/seekScene/toggleScenePlay/cycleSceneSpeed`
 - `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场。
 - 进入场景时保存 `sceneReturn`，退出恢复原来的阶段/步骤。
@@ -185,7 +185,7 @@ README.md                  详细功能与视觉说明
 ### 6.2 场景模式 UI
 
 - `App.vue`：`InfoRail` 和 `StageTimeline` 在场景模式隐藏。
-- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；还包含全屏地图和 `.scene-fade` 转场遮罩。
+- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；没有黑屏遮罩，转场由相机飞行完成。
 - `SceneIntro.vue`：场景标题/副标题/说明/数据条。
 - `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、退出；键盘控制。
 - `AppHeader.vue`：模式切换、返回封面、全屏。
@@ -210,11 +210,12 @@ README.md                  详细功能与视觉说明
 - S07/S09 用 `effects[].camera` 做场景内多镜头（S07：贴河 → 码头特写 → 抬镜；S09：关前 → 小尖山 → 遵义方向）。
 - 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
-### 6.4 场景转场
+### 6.4 场景转场与镜头
 
-- `frameStep` 支持第 5 个 `duration` 参数；场景默认 1.9s，步骤默认 0.9s，场景内 camera effect 1.3s。
-- 切换场景：`sceneFading=true` → 0.38s 后 `applyScene` → `sceneFading=false`；CSS 遮罩淡入淡出；场景卡有入场动画。
-- 转场期间 `sceneTick` 暂停，避免时间轴提前推进。
+- `frameStep` 支持第 5 个 `duration` 参数；使用 `QUINTIC_IN_OUT` 缓动。场景切换 2.8s，场景内 camera effect 默认 2.2s（数据可覆盖，S07/S09 为 2.0–2.8s），步骤默认 0.9s。
+- 切换场景**不盖黑幕**：`loadScene` 先启动相机飞行，约 650ms 后调用 `applyScene(..., { skipCamera: true })` 换内容；`loadStage`/`goStep` 用 `skipCamera` 防止把相机拉回步骤机位。转场期间 `sceneTick` 暂停。
+- 场景卡有入场动画；`.scene-fade` 已移除，不要恢复黑屏遮罩。
+- 界面隐藏 Cesium 水印条和右下角版权行；署名与第三方许可见 README“许可与来源”。
 
 ## 7. 修改规则（重要）
 
@@ -258,9 +259,10 @@ npm run build
 
 - 没有配音、SRT、素材卡片、录屏/4:04 成片导出；这些属于 FILE 的后期交付流程，不在交互系统内。
 - S14 是简化总览（每阶段最多 2 条代表路线），不是全部 54 条路线。
-- 路线逐段生长目前只覆盖最多 3 条红军主路线；其他路线和作战要素在转场遮罩下统一淡入，以保证性能。
+- 路线逐段生长目前只覆盖最多 3 条红军主路线；其他路线和作战要素随相机切换统一更新，以保证性能。
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
-- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；S10 盐船/昼渡是 canvas 徽记示意，不是写实素材。
+- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；S10 盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
+- 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。

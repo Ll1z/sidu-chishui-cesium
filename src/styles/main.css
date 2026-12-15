@@ -167,28 +167,14 @@ header {
   display: none;
 }
 
-.scene-fade {
-  position: absolute;
-  inset: 0;
-  z-index: 1400;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(circle at 50% 45%, rgba(36, 44, 32, 0.4) 0%, #10160f 72%),
-    #10160f;
-  transition: opacity 0.36s ease;
+/* 界面不显示 Cesium / 天地图水印条；署名与第三方许可见 README。 */
+.cesium-viewer-bottom,
+.cesium-widget-credits,
+.cesium-credit-lightbox-overlay,
+.map-credit {
+  display: none !important;
 }
 
-.scene-fade.visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scene-fade {
-    transition-duration: 0.01ms;
-  }
-}
 main {
   display: flex;
   flex: 1;
@@ -211,7 +197,6 @@ main {
 }
 .north,
 .map-tools,
-.map-credit,
 #mobilePanel {
   position: absolute;
   z-index: 600;
@@ -248,14 +233,6 @@ main {
   color: #8c4e36;
   background: #e8dfca;
   border-color: #c2a06a;
-}
-.map-credit {
-  bottom: 3px;
-  right: 4px;
-  background: #17201ab5;
-  color: #ebede7;
-  font-size: 10px;
-  padding: 2px 5px;
 }
 aside {
   width: 310px;

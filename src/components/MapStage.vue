@@ -65,9 +65,6 @@ onBeforeUnmount(destroy);
         ◩
       </button>
     </div>
-    <div class="map-credit">
-      历史地貌底图由 Mapzen 高程与专题影像生成 · 高程 Mapzen Terrain Tiles · 专题数据 © 天地图
-    </div>
     <button
       id="mobilePanel"
       :aria-expanded="state.panelOpen"
@@ -77,10 +74,5 @@ onBeforeUnmount(destroy);
     </button>
     <OperationPlayer v-if="!state.sceneMode" />
     <ScenePlayer v-if="state.sceneMode" />
-    <div
-      class="scene-fade"
-      :class="{ visible: state.sceneFading }"
-      aria-hidden="true"
-    ></div>
   </section>
 </template>

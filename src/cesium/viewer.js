@@ -32,6 +32,9 @@ export async function createViewer(
     resolutionScale: Math.min(1, 2 / (window.devicePixelRatio || 1)),
   });
   const { scene } = viewer;
+  // 界面不显示 Cesium 默认水印/版权条；来源与第三方许可见 README。
+  if (viewer.cesiumWidget?.creditContainer)
+    viewer.cesiumWidget.creditContainer.style.display = "none";
   scene.globe.showGroundAtmosphere = false;
   scene.globe.enableLighting = false;
   scene.globe.depthTestAgainstTerrain = false;
@@ -139,11 +142,12 @@ export function frameStep(viewer, step, tilted, animate = true, duration = 0.9) 
   const heading = options.heading ?? 0;
   const range = options.range ?? 120000;
   viewer.camera.cancelFlight();
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   viewer.camera.flyToBoundingSphere(bounds, {
-    duration:
-      animate && !matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? duration
-        : 0,
+    duration: animate && !reducedMotion ? duration : 0,
+    easingFunction: reducedMotion
+      ? undefined
+      : C.EasingFunction.QUINTIC_IN_OUT,
     offset: new C.HeadingPitchRange(
       C.Math.toRadians(heading),
       C.Math.toRadians(pitch),

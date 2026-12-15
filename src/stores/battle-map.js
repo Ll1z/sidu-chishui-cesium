@@ -422,7 +422,7 @@ function init(container) {
   return initPromise;
 }
 
-function loadStage(index, animated = true) {
+function loadStage(index, animated = true, options = {}) {
   const battle = state.battle;
   const viewer = state.viewer;
   if (!campaign || !battle || !viewer) return;
@@ -457,7 +457,7 @@ function loadStage(index, animated = true) {
   state.stepElapsed = 0;
   stepLastTick = 0;
   selectFeature(null);
-  goStep(0, animated);
+  goStep(0, animated, options);
   viewer.scene.requestRender();
 }
 
@@ -472,7 +472,8 @@ function goStep(index, animated = true, options = {}) {
   if (!steps.length) {
     battle.clearStep();
     battle.setStepMarkers([]);
-    frameStage(viewer, battle.features, state.tilted, animated);
+    if (!options.skipCamera)
+      frameStage(viewer, battle.features, state.tilted, animated);
     return;
   }
   const next = Math.max(0, Math.min(index, steps.length - 1));
@@ -488,8 +489,10 @@ function goStep(index, animated = true, options = {}) {
   if (detailLayer) detailLayer.show = step.detailBase !== false;
   battle.setStep(activeDates, categories);
   battle.setStepMarkers(resolveMarkers(step.markers), step);
-  if (!frameStep(viewer, step, state.tilted, animated))
-    frameStage(viewer, battle.features, state.tilted, animated);
+  if (!options.skipCamera) {
+    if (!frameStep(viewer, step, state.tilted, animated))
+      frameStage(viewer, battle.features, state.tilted, animated);
+  }
   selectFeature(null);
   viewer.scene.requestRender();
 }
@@ -523,7 +526,13 @@ function applyDueSceneEffects() {
     const effect = effects[sceneEffectIndex];
     sceneEffectIndex += 1;
     if (effect.camera) {
-      frameStep(state.viewer, { camera: effect.camera }, true, true, 1.3);
+      frameStep(
+        state.viewer,
+        { camera: effect.camera },
+        true,
+        true,
+        effect.duration ?? 2.2,
+      );
     }
     if (effect.setLabel) {
       battle.updateSceneLabel(effect.setLabel.id, effect.setLabel);
@@ -563,17 +572,27 @@ function cancelSceneTransition() {
 function loadScene(index, animated = true, options = {}) {
   if (!state.ready || !state.scenes.length) return;
   const next = Math.max(0, Math.min(index, state.scenes.length - 1));
+  const scene = state.scenes[next];
+  const viewer = state.viewer;
+  if (!scene || !viewer) return;
   sceneTransitionToken += 1;
   const token = sceneTransitionToken;
   state.sceneMode = true;
+  state.sceneIndex = next;
+  state.sceneElapsed = 0;
   state.sceneFading = true;
   if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
+
+  // 不盖黑幕：先让相机从当前机位飞向新场景，运动过程中再换内容。
+  // 这样旧画面持续可见，镜头连续；内容在相机已经移动约 0.65s 后切换。
+  frameStep(viewer, scene, true, animated, 2.8);
+
   sceneTransitionTimer = setTimeout(() => {
     if (token !== sceneTransitionToken) return;
     sceneTransitionTimer = null;
-    applyScene(next, animated, options);
+    applyScene(next, animated, { ...options, skipCamera: true });
     state.sceneFading = false;
-  }, 380);
+  }, 650);
 }
 
 function applyScene(index, animated = true, options = {}) {
@@ -582,8 +601,8 @@ function applyScene(index, animated = true, options = {}) {
   if (!battle || !viewer || !state.scenes.length) return;
   const scene = state.scenes[index];
   if (scene.stage !== state.activeIndex || !battle.features.length)
-    loadStage(scene.stage, false);
-  else goStep(scene.step, false);
+    loadStage(scene.stage, false, { skipCamera: true });
+  else goStep(scene.step, false, { skipCamera: true });
   state.sceneMode = true;
   state.sceneIndex = index;
   state.sceneElapsed = 0;
@@ -630,8 +649,10 @@ function applyScene(index, animated = true, options = {}) {
   applyDueSceneEffects();
   if ("verticalExaggeration" in viewer.scene)
     viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
-  if (!frameStep(viewer, scene, true, animated, 1.9))
-    frameStage(viewer, battle.features, true, animated);
+  if (!options.skipCamera) {
+    if (!frameStep(viewer, scene, true, animated, 2.8))
+      frameStage(viewer, battle.features, true, animated);
+  }
   selectFeature(null);
   viewer.scene.requestRender();
 }
