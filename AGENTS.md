@@ -36,7 +36,14 @@ py -3 preview.py --port 4199 --no-browser
 
 公网演示：<https://sidu-chishui-cesium.netlify.app>（Netlify，站点名 `sidu-chishui-cesium`）。
 
-自动部署链路：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（`.github/workflows/sync-and-deploy.yml`，每 5 分钟检查一次 + 手动 `workflow_dispatch`）→ `npm ci && npm run build` → Netlify CLI 部署 `dist/`。GitHub Actions 需要仓库 Secret `NETLIFY_AUTH_TOKEN`，站点 ID 直接写在 workflow 中。不要提交任何 Netlify token。
+自动部署链路：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（`.github/workflows/sync-and-deploy.yml`，每 5 分钟检查一次 + 手动 `workflow_dispatch`）→ `npm ci && npm run build` → Netlify CLI 部署 `dist/`。
+
+GitHub Actions 需要两个仓库 Secret：
+
+- `NETLIFY_AUTH_TOKEN`：Netlify 部署令牌。
+- `SYNC_TOKEN`：GitHub 令牌，需带 `repo` + `workflow` 权限；用于 checkout 和推送镜像，因为默认 `GITHUB_TOKEN` 不能更新 workflow 文件。
+
+不要提交任何 token；站点 ID 直接写在 workflow 中（非敏感）。当前实测：Gitee push/手动 dispatch 后约 1 分钟内完成同步、构建和部署（GitHub Actions cron 触发时最多再等约 5 分钟）。
 
 ### 首次验收清单
 
@@ -251,6 +258,8 @@ npm run build
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。
+- GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>（自动部署链路，不手工修改；以 Gitee 为准）。
+- Netlify 站点：<https://sidu-chishui-cesium.netlify.app>（CLI 部署，未连接 Netlify Git 集成）。
 - 本项目代码采用 MIT License，完整文本见根目录 `LICENSE`；CesiumJS/底图/专题数据的第三方许可见 `README.md`“许可与来源”。
 
 ## 10. 当前 Git 基线

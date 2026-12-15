@@ -1,6 +1,6 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `594a03d`
+> 文档基线：`master` @ `47231a2`
 > 更新时间：2026-12-15
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
@@ -104,7 +104,7 @@
 - Gitee 仓库已推送：`master` 跟踪 `origin/master`。
 - GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>（由 Actions 从 Gitee 同步）。
 - 在线演示：<https://sidu-chishui-cesium.netlify.app>（Netlify 正式站点名，`dist/` 约 40.9 MB）。
-- 自动部署：`.github/workflows/sync-and-deploy.yml`，已实跑成功；`NETLIFY_AUTH_TOKEN` 存于 GitHub Actions Secret。
+- 自动部署：`.github/workflows/sync-and-deploy.yml`，已实跑成功；`NETLIFY_AUTH_TOKEN`（Netlify 部署）和 `SYNC_TOKEN`（GitHub repo+workflow 权限，用于镜像推送）存于 GitHub Actions Secret。
 - 当前工作树干净。
 
 ### 2.7 已做过的验证
@@ -120,7 +120,8 @@
 - 2026-12-15 自动部署实跑成功：
   - 首次实跑（run `49449801676`）：同步 → Node 22 → `npm ci` → build → Netlify deploy，全部成功。
   - 同步验证（run `49450070812`）：Gitee 新提交 `bc7cbde` 被 Actions 同步到 GitHub 镜像并重新构建部署；GitHub `master` 与 Gitee 一致。
-  - 后续 workflow 的部署 message 使用 Gitee SHA，便于核对来源。
+  - 权限修复（run `49450266297` 失败后）：默认 `GITHUB_TOKEN` 无 `workflow` 权限，无法回写 workflow 文件；改用带 `repo` + `workflow` 权限的 `SYNC_TOKEN` 后，run `49450411819` 全流程成功。
+  - 最新实跑（run `49450411819`）：三个仓库指向 `47231a2`；Netlify 于 2026-12-15T02:53:09Z 发布，message 为 `Auto deploy from Gitee (47231a2...)`。
 
 ---
 
@@ -130,8 +131,8 @@
 
 - 正式站点：<https://sidu-chishui-cesium.netlify.app>，Netlify 项目名 `sidu-chishui-cesium`，已认领。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（每 5 分钟检查一次）→ `npm ci && npm run build` → Netlify CLI 部署；也支持 GitHub Actions 手动 `workflow_dispatch`。
-- 延迟：GitHub Actions 的 cron 最短为 5 分钟，加上调度/构建/上传，Gitee push 后通常约 5–10 分钟上线，不是秒级触发。
-- 已验证：GitHub Actions 手动 dispatch 全流程成功，且能把 Gitee 新提交同步到 GitHub（`bc7cbde`）并重新部署。
+- 已验证：手动 dispatch 全流程成功，Gitee 新提交可同步到 GitHub 并重新构建、部署；最新产物 message 与 Gitee SHA 一致（`47231a2`）。
+- 需要的 Secret：`NETLIFY_AUTH_TOKEN`、`SYNC_TOKEN`（GitHub 令牌，`repo` + `workflow` 权限；默认 `GITHUB_TOKEN` 不能更新 workflow）。
 - Netlify 不能直接连接 Gitee，所以采用 GitHub 镜像 + Actions；Gitee 仍是主仓库/内容源头。
 - 待做：自定义域名、缓存与压缩策略、首屏/底图耗时记录；移动端公网复测。
 
@@ -278,6 +279,8 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 ## 8. 本轮相关提交
 
 ```text
+47231a2 ci: 使用带 workflow 权限的 SYNC_TOKEN 同步镜像
+c765afd ci: 自动部署消息使用 Gitee SHA 并记录验证结果
 bc7cbde docs: 记录自动部署实跑与正式站点状态
 594a03d ci: 清理 workflow 注释，避免非 ASCII 影响解析
 0dddd4b ci: 接入 Gitee→GitHub→Netlify 自动部署

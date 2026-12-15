@@ -288,7 +288,8 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
   - Workflow：`.github/workflows/sync-and-deploy.yml`
 - Workflow 每 5 分钟检查一次 Gitee `master`，有更新就同步到 GitHub 镜像、`npm ci && npm run build`，再用 Netlify CLI 部署 `dist/`。也可以在 GitHub Actions 页面手动 `workflow_dispatch`。
 - 因为 GitHub Actions 调度间隔的限制，Gitee push 后通常约 **5–10 分钟**上线；如需秒级触发，可改用 Gitee Go 直接调用 Netlify 部署。
-- 自动部署需要 GitHub Actions Secret `NETLIFY_AUTH_TOKEN`；不要把任何 token 写进仓库。
+- 自动部署需要两个 GitHub Actions Secret：`NETLIFY_AUTH_TOKEN`、`SYNC_TOKEN`（GitHub 令牌，需 `repo` + `workflow` 权限；默认 `GITHUB_TOKEN` 不能回写 workflow 文件）。不要把任何 token 写进仓库。
+- 已实测：手动 dispatch 可完成 Gitee 同步 → 构建 → Netlify 发布；最新部署 message 使用 Gitee SHA 便于核对。
 
 > 手动部署仍可直接运行 `netlify deploy --prod --dir=dist --no-build`（需要已登录 Netlify CLI 或设置 `NETLIFY_AUTH_TOKEN`）。
 
