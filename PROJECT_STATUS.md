@@ -1,6 +1,6 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `e0d9f87`
+> 文档基线：`master` @ `594a03d`
 > 更新时间：2026-12-15
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
@@ -104,7 +104,7 @@
 - Gitee 仓库已推送：`master` 跟踪 `origin/master`。
 - GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>（由 Actions 从 Gitee 同步）。
 - 在线演示：<https://sidu-chishui-cesium.netlify.app>（Netlify 正式站点名，`dist/` 约 40.9 MB）。
-- 自动部署：`.github/workflows/sync-and-deploy.yml`，定时同步 Gitee 并构建、部署；`NETLIFY_AUTH_TOKEN` 存于 GitHub Actions Secret。
+- 自动部署：`.github/workflows/sync-and-deploy.yml`，已实跑成功；`NETLIFY_AUTH_TOKEN` 存于 GitHub Actions Secret。
 - 当前工作树干净。
 
 ### 2.7 已做过的验证
@@ -116,6 +116,8 @@
 - 移动端 390×844 场景模式布局验证。
 - 行军线逐段生长实测：点序列从 2 → 4 → 9 → 25 → 28 逐步推进。
 - Gitee 仓库页面 HTTP 200，远端 `master` 指向当前提交。
+- Netlify 正式站点、GitHub 镜像、Gitee 仓库三个地址均 HTTP 200。
+- 2026-12-15 首次实跑自动部署：GitHub Actions `sync-and-deploy` 全部步骤成功（同步 → Node 22 → `npm ci` → build → Netlify deploy）；Netlify 发布时间 2026-12-15T02:49:17Z，message 为 `Auto deploy from Gitee (594a03d...)`。
 
 ---
 
@@ -232,7 +234,7 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 - [x] 23 步逐条无控制台错误（公网地址已回归）。
 - [ ] 手机 390×844 可完成一次场景播放和退出（本地已测；公网待复测）。
 - [ ] 首屏/底图/地形加载时间有记录，且可接受。
-- [x] Gitee push 后能自动同步、构建并部署（GitHub Actions；待首次实跑确认）。
+- [x] Gitee push 后能自动同步、构建并部署（GitHub Actions 已实跑成功；定时同步路径待下一次 Gitee push 验证）。
 
 ### 场景表现增强
 
@@ -272,6 +274,8 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 ## 8. 本轮相关提交
 
 ```text
+594a03d ci: 清理 workflow 注释，避免非 ASCII 影响解析
+0dddd4b ci: 接入 Gitee→GitHub→Netlify 自动部署
 6bc8196 chore: 忽略 Netlify 本地部署状态
 eac5db5 docs: 添加 MIT 开源许可证
 1d58f93 docs: 增加项目现状与后续计划
