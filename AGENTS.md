@@ -34,7 +34,9 @@ py -3 preview.py --port 4199 --no-browser
 
 当前本地演示服务：`http://127.0.0.1:4199/`（仅本机）。
 
-公网演示：<https://fancy-custard-8e9ea0.netlify.app>（Netlify Direct Upload，手动上传 `dist/`）。更新站点需要重新构建并上传；目前没有自动部署 CI。
+公网演示：<https://sidu-chishui-cesium.netlify.app>（Netlify，站点名 `sidu-chishui-cesium`）。
+
+自动部署链路：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（`.github/workflows/sync-and-deploy.yml`，每 5 分钟检查一次 + 手动 `workflow_dispatch`）→ `npm ci && npm run build` → Netlify CLI 部署 `dist/`。GitHub Actions 需要仓库 Secret `NETLIFY_AUTH_TOKEN`，站点 ID 直接写在 workflow 中。不要提交任何 Netlify token。
 
 ### 首次验收清单
 

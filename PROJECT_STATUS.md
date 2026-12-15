@@ -1,20 +1,21 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `6bc8196`
+> 文档基线：`master` @ `e0d9f87`
 > 更新时间：2026-12-15
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
-> 在线演示：<https://fancy-custard-8e9ea0.netlify.app>
+> 在线演示：<https://sidu-chishui-cesium.netlify.app>
 > 项目记忆/agent 上手：见 [AGENTS.md](AGENTS.md)
 
 ## 1. 一句话现状
 
-项目已经形成**可运行、可交互、已推送 Gitee、已有公网演示**的双模式版本：
+项目已经形成**可运行、可交互、已推送 Gitee、已有正式公网演示与自动部署**的双模式版本：
 
 - **战役推演**：4 个阶段、23 个可自由浏览的步骤，是内容基本盘。
 - **场景演示**：15 个 FILE 镜头场景的可交互版本，具备场景镜头、高程夸张、说明卡、数据条、时间轴特效、平滑转场和行军线逐段生长。
 - **历史表达**：路线按 GeoJSON 日期分步显示，关键地名/渡口坐标已校正；意图箭头、总览路线等明确标注为“示意/非实际路线”。
 - **工程状态**：`npm run build` 通过；浏览器回归过 15 场景和 23 步；移动端 390×844 场景布局可用。
-- **在线演示**：已通过 Netlify Direct Upload 发布，用户已认领站点：<https://fancy-custard-8e9ea0.netlify.app>。
+- **在线演示**：站点已改名为 `sidu-chishui-cesium`，用户已认领：<https://sidu-chishui-cesium.netlify.app>。
+- **自动部署**：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（每 5 分钟同步检查）→ Netlify；Gitee push 后通常约 5–10 分钟自动上线。
 
 本地开发/演示服务仍可使用 `http://127.0.0.1:4199/`。
 
@@ -101,7 +102,9 @@
 - `FILE/`：用户提供的 15 镜脚本、字幕、素材说明、3:34 配音，已按要求纳入仓库。
 - 开源许可：**MIT License**，见根目录 [LICENSE](LICENSE)。
 - Gitee 仓库已推送：`master` 跟踪 `origin/master`。
-- 在线演示：<https://fancy-custard-8e9ea0.netlify.app>（Netlify Direct Upload，`dist/` 约 40.9 MB；用户已认领）。
+- GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>（由 Actions 从 Gitee 同步）。
+- 在线演示：<https://sidu-chishui-cesium.netlify.app>（Netlify 正式站点名，`dist/` 约 40.9 MB）。
+- 自动部署：`.github/workflows/sync-and-deploy.yml`，定时同步 Gitee 并构建、部署；`NETLIFY_AUTH_TOKEN` 存于 GitHub Actions Secret。
 - 当前工作树干净。
 
 ### 2.7 已做过的验证
@@ -120,10 +123,11 @@
 
 ### 3.1 在线部署
 
-- 已完成 Netlify Direct Upload：<https://fancy-custard-8e9ea0.netlify.app>，站点已认领。
-- 更新方式：重新 `npm run build` 后再次上传 `dist/`；目前还没有“push 即自动部署”的 CI。
-- 站点目前使用 Netlify 默认子域名；自定义站点名/域名、缓存与压缩策略尚未配置。
-- 地形、底图、Cesium 资源体积较大，部署时仍要关注加载速度和缓存；首屏/底图耗时还没有正式记录。
+- 正式站点：<https://sidu-chishui-cesium.netlify.app>，Netlify 项目名 `sidu-chishui-cesium`，已认领。
+- 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（每 5 分钟检查一次）→ `npm ci && npm run build` → Netlify CLI 部署；也支持 GitHub Actions 手动 `workflow_dispatch`。
+- 延迟：GitHub Actions 的 cron 最短为 5 分钟，加上调度/构建/上传，Gitee push 后通常约 5–10 分钟上线，不是秒级触发。
+- Netlify 不能直接连接 Gitee，所以采用 GitHub 镜像 + Actions；Gitee 仍是主仓库/内容源头。
+- 待做：自定义域名、缓存与压缩策略、首屏/底图耗时记录；移动端公网复测。
 
 ### 3.2 场景表现尚未完全对齐 FILE
 
@@ -162,17 +166,17 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 
 ### P0：部署正式化与稳定化
 
-1. **在线部署（已完成基础版）**
-   - 已通过 Netlify Direct Upload 发布：<https://fancy-custard-8e9ea0.netlify.app>。
-   - 待做：自定义站点名/域名、缓存策略、自动部署流程。
-   - 如果后续要自动部署，可把 Gitee 镜像到 GitHub 后接入 Netlify/Cloudflare Pages，或使用 Netlify CLI + Token。
+1. **在线部署与自动部署（已完成基础版）**
+   - 正式站点：<https://sidu-chishui-cesium.netlify.app>（已改名、已认领）。
+   - 自动链路：Gitee → GitHub 镜像 → GitHub Actions → Netlify，约 5–10 分钟自动上线。
+   - 待做：绑定自定义域名、缓存策略、增加部署后自动冒烟检查。
 
 2. **部署回归（已完成主体）**
-   - 已对公网地址验证：15 场景 + 23 步 + 退出场景，0 控制台错误。
+   - 已对旧/新公网地址验证：15 场景 + 23 步 + 退出场景，0 控制台错误。
    - 待做：移动端在公网环境再跑一遍，记录首屏/底图加载耗时。
 
 3. **仓库工程化**
-   - 增加最简单的 CI：安装依赖、构建、检查 JSON/静态资源。
+   - 已有 GitHub Actions 自动部署 workflow；待补构建/数据检查。
    - 考虑把本地 `.tmp` 的 15 场景/23 步浏览器回归脚本整理进 `tests/e2e`（需要先决定是否引入 Playwright）。
    - 添加 `.editorconfig` / 格式化脚本（可选）。
 
@@ -222,12 +226,13 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 
 ### 在线部署完成
 
-- [x] 公网 URL 可打开：<https://fancy-custard-8e9ea0.netlify.app>。
+- [x] 公网 URL 可打开：<https://sidu-chishui-cesium.netlify.app>。
 - [ ] `npm ci && npm run build` 在干净环境成功（本地 `npm run build` 已验证）。
 - [x] 15 场景逐场无控制台错误（公网地址已回归）。
 - [x] 23 步逐条无控制台错误（公网地址已回归）。
 - [ ] 手机 390×844 可完成一次场景播放和退出（本地已测；公网待复测）。
 - [ ] 首屏/底图/地形加载时间有记录，且可接受。
+- [x] Gitee push 后能自动同步、构建并部署（GitHub Actions；待首次实跑确认）。
 
 ### 场景表现增强
 
@@ -246,8 +251,8 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 
 ## 6. 需要用户确认的决策
 
-1. **站点正式化**：是否把 `fancy-custard-8e9ea0.netlify.app` 改成正式站点名/绑定自定义域名？
-2. **自动部署**：保持“手动上传 dist”，还是接 GitHub 镜像 + Netlify/Cloudflare 自动构建？
+1. **自定义域名**：是否需要绑定自己的域名（如 `sidu-chishui.example`）？不绑定则继续用 `sidu-chishui-cesium.netlify.app`。
+2. **自动部署频率**：当前每 5 分钟检查一次；若需要 Gitee push 后秒级上线，可改用 Gitee Go 直接触发 Netlify 部署。
 3. **下一步优先级**：先补场景符号/多镜头，还是先做史料逐条复核？
 4. **视频化范围**：是否还要做 FILE 的 4:04 成片和 3:34 配音版？如果做，交付格式是什么？
 5. **史料深度**：是否需要逐条来源附录，还是保持当前公开史料概述即可？

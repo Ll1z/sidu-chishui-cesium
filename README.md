@@ -1,7 +1,7 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
 > Gitee 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>  
-> 在线演示：<https://fancy-custard-8e9ea0.netlify.app>  
+> 在线演示：<https://sidu-chishui-cesium.netlify.app>  
 > 新设备/新 agent 上手先读 [AGENTS.md](AGENTS.md)。  
 > 当前进度与后续计划见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
 
@@ -278,6 +278,19 @@ npm run preview        # Vite 预览
 # 或
 py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 ```
+
+### 在线演示与自动部署
+
+- 在线地址：<https://sidu-chishui-cesium.netlify.app>
+- Netlify 不支持直接连接 Gitee，因此使用 **Gitee → GitHub 镜像 → GitHub Actions → Netlify** 的链路：
+  - Gitee：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（主仓库）
+  - GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
+  - Workflow：`.github/workflows/sync-and-deploy.yml`
+- Workflow 每 5 分钟检查一次 Gitee `master`，有更新就同步到 GitHub 镜像、`npm ci && npm run build`，再用 Netlify CLI 部署 `dist/`。也可以在 GitHub Actions 页面手动 `workflow_dispatch`。
+- 因为 GitHub Actions 调度间隔的限制，Gitee push 后通常约 **5–10 分钟**上线；如需秒级触发，可改用 Gitee Go 直接调用 Netlify 部署。
+- 自动部署需要 GitHub Actions Secret `NETLIFY_AUTH_TOKEN`；不要把任何 token 写进仓库。
+
+> 手动部署仍可直接运行 `netlify deploy --prod --dir=dist --no-build`（需要已登录 Netlify CLI 或设置 `NETLIFY_AUTH_TOKEN`）。
 
 ## 嵌入已有球平台
 
