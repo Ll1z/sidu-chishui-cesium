@@ -63,7 +63,7 @@ GitHub Actions 需要两个仓库 Secret：
 - 单模块级 `shallowReactive` store：`src/stores/battle-map.js`。
 - Cesium 对象不放进深层响应式；大数组/实体用普通对象和 `WeakMap`。
 - 数据都是 UTF-8 中文 JSON/GeoJSON；Windows 终端显示乱码不代表文件损坏，编辑时保持 UTF-8。
-- 底图是历史地貌栅格 + 区域底图；天地图现代影像默认关闭。
+- 底图默认叠加天地图现代卫星影像（`img_w`）；行政注记 `cva_w` 与省界 `ibo_w` 默认关闭。关闭卫星后回退本地历史地貌栅格；现代影像是参考底图，不是 1935 年历史影像。
 
 ## 4. 目录速查
 
@@ -82,7 +82,7 @@ src/cesium/
   layers.js                图层定义、类别、路线样式
   area-patterns.js         集结地域斜线/交叉线材质
   marker-icons.js          SVG 图标 → canvas 纹理
-  tianditu.js              天地图（默认关闭）
+  tianditu.js              天地图（现代卫星影像默认开启，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
 public/assets/             底图、地形、图标等
 public/terrain/            Cesium 地形/瓦片资源
@@ -101,7 +101,7 @@ README.md                  详细功能与视觉说明
 
 - `stages[]`：4 个阶段（一渡/二渡/三渡/四渡），指向 `stage-1..4.geojson`。
 - `raster[]`：区域底图、战役地形图及其经纬度范围。
-- `tianditu`：天地图配置（默认隐藏）。
+- `tianditu`：天地图配置（现代卫星影像默认开启，注记/界线默认关闭）。
 - `operations`：`operations.json`。
 - `scenes`：`scenes.json`。
 - `shared`：`places.geojson`。
@@ -264,6 +264,7 @@ npm run build
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
+- 默认底图是现代卫星影像（天地图），不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。

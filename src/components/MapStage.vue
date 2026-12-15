@@ -32,7 +32,7 @@ onBeforeUnmount(destroy);
     <Transition name="map-loading">
       <div v-if="state.loadingMap" class="map-loading" role="status" aria-live="polite">
         <span class="map-loader" aria-hidden="true"></span>
-        <span>历史地貌加载中</span>
+        <span>地图影像加载中</span>
       </div>
     </Transition>
     <div

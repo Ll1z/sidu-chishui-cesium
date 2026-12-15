@@ -28,7 +28,7 @@
 - Vue 3.5 `<script setup>` + Vite 7 + 原生 CSS。
 - CesiumJS 1.130.1 以 vendored 方式放入 `public/vendor/Cesium`，不依赖 npm 包。
 - 单模块 `shallowReactive` store：`src/stores/battle-map.js`，没有 Pinia/Router。
-- 历史地貌底图 + 区域底图 + 地形数据；天地图现代影像作为可选图层，默认关闭。
+- 底图默认叠加现代卫星影像（天地图 `img`）；现代行政注记与省级界线为可选参考层，默认关闭；关闭卫星后回退本地历史地貌底图。
 - 路线端点吸附到校正后的城镇/渡口，Chaikin 平滑，深色描边 + 宽幅光晕 + 法线箭头。
 - 面状集结地域使用斜线/交叉线填充，防御线使用虚线核心 + 防御带。
 - 地名标签去重、路线单位标签去重、标记节点不再重复地名。

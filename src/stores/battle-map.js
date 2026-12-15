@@ -374,16 +374,18 @@ async function doInit(container) {
       basemapLayers.labels ||
       basemapLayers.boundaries,
   );
-  // 默认使用本地历史地貌底图；天地图三件套作为现代参考，默认关闭。
-  for (const id of ["imagery", "labels", "boundaries"]) {
-    const layer = basemapLayers[id];
-    if (layer) layer.show = false;
-  }
-  state.basemap = {
-    imagery: false,
+  // 默认叠加现代卫星影像；行政注记与界线仍为可选现代参考层。
+  // 离线或天地图不可用时，下层本地历史地貌底图自动兜底显示。
+  const defaultBasemap = {
+    imagery: Boolean(basemapLayers.imagery),
     labels: false,
     boundaries: false,
   };
+  for (const id of ["imagery", "labels", "boundaries"]) {
+    const layer = basemapLayers[id];
+    if (layer) layer.show = defaultBasemap[id];
+  }
+  state.basemap = defaultBasemap;
   wire(viewer, battle);
   state.ready = true;
   loadFallbackTimer = setTimeout(() => {

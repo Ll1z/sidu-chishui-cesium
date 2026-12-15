@@ -184,7 +184,7 @@ const forceWidth = (value) => {
     <section class="legend">
       <h3>地图图层</h3>
       <p class="basemap-note">
-        默认使用历史地貌底图，不叠加现代注记；天地图三件套为现代参考图层。
+        默认叠加现代卫星影像；可关闭回退历史地貌底图。现代注记与省界为可选参考层。
       </p>
       <div id="legend">
         <label
