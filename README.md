@@ -1,6 +1,7 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
 > Gitee 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>  
+> 在线演示：<https://fancy-custard-8e9ea0.netlify.app>  
 > 新设备/新 agent 上手先读 [AGENTS.md](AGENTS.md)。  
 > 当前进度与后续计划见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
 

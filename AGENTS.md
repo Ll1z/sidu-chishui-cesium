@@ -34,6 +34,8 @@ py -3 preview.py --port 4199 --no-browser
 
 当前本地演示服务：`http://127.0.0.1:4199/`（仅本机）。
 
+公网演示：<https://fancy-custard-8e9ea0.netlify.app>（Netlify Direct Upload，手动上传 `dist/`）。更新站点需要重新构建并上传；目前没有自动部署 CI。
+
 ### 首次验收清单
 
 1. `npm run build` 无报错。
