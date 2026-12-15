@@ -3,6 +3,7 @@ dist/
 .acl-recovery/
 .npm-cache/
 .tmp/
+.netlify/
 .idea/
 *.log
 .DS_Store
