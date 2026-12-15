@@ -35,6 +35,7 @@ jobs:
           GITEE_SHA="$(git rev-parse gitee/master)"
           echo "github=$LOCAL_SHA"
           echo "gitee=$GITEE_SHA"
+          echo "gitee_sha=$GITEE_SHA" >> "$GITHUB_OUTPUT"
           if [ "$LOCAL_SHA" != "$GITEE_SHA" ]; then
             git reset --hard gitee/master
             git push origin master
@@ -67,4 +68,4 @@ jobs:
             --prod \
             --dir=dist \
             --no-build \
-            --message="Auto deploy from Gitee (${{ github.sha }})"
+            --message="Auto deploy from Gitee (${{ steps.sync.outputs.gitee_sha }})"
