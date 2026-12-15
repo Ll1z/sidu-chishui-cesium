@@ -1,6 +1,6 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `47231a2`
+> 文档基线：`master` @ `1e789cb`
 > 更新时间：2026-12-15
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
@@ -127,6 +127,7 @@
   - 权限修复（run `49450266297` 失败后）：默认 `GITHUB_TOKEN` 无 `workflow` 权限，无法回写 workflow 文件；改用带 `repo` + `workflow` 权限的 `SYNC_TOKEN` 后，run `49450411819` 全流程成功。
   - 最新实跑（run `49450411819`）：三个仓库指向 `47231a2`；Netlify 于 2026-12-15T02:53:09Z 发布，message 为 `Auto deploy from Gitee (47231a2...)`。
   - 最终文档部署（run `49450581255`）：Gitee/GitHub 均为 `9dac643`，Netlify 发布 message 匹配 `9dac643`。
+  - P1 部署（run `49452599669`）：Gitee `1e789cb` 同步到 GitHub 并部署；Netlify 于 2026-12-15T03:09:07Z 发布，message 匹配 `1e789cb`；公网 S02/S07/S09/S10/S12 视觉复测无控制台错误。
 - P1 场景增强验证（本地）：
   - S02/S12 渡口脉冲环可见；S09 黄色隘口三角可见；S10 盐船/昼渡徽记可见。
   - S07 相机俯仰由 -67.1°（码头）切到 -48.2°（抬镜）；S09 由关前近景切到小尖山俯视，再到遵义方向远景。
@@ -290,6 +291,8 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 ## 8. 本轮相关提交
 
 ```text
+1e789cb feat: P1 场景增强——符号系统、多镜头与生长同步
+9dac643 docs: 完善自动部署与 SYNC_TOKEN 说明
 47231a2 ci: 使用带 workflow 权限的 SYNC_TOKEN 同步镜像
 c765afd ci: 自动部署消息使用 Gitee SHA 并记录验证结果
 bc7cbde docs: 记录自动部署实跑与正式站点状态
