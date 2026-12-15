@@ -172,6 +172,11 @@
           "resizeArea": {
             "id": "pocket",
             "radius": 3200
+          },
+          "setLabel": {
+            "id": "pocket-label",
+            "text": "口袋收紧（示意）",
+            "color": "#e0b14f"
           }
         },
         {
@@ -179,6 +184,11 @@
           "resizeArea": {
             "id": "pocket",
             "radius": 2400
+          },
+          "setLabel": {
+            "id": "pocket-label",
+            "text": "谷地收窄（示意）",
+            "color": "#e0b14f"
           }
         }
       ]
@@ -305,7 +315,8 @@
             ],
             "color": "#e0b14f",
             "width": 6,
-            "label": "浑溪口浮桥"
+            "label": "浑溪口浮桥",
+            "icon": "bridge"
           }
         },
         {
@@ -323,7 +334,8 @@
             ],
             "color": "#e0b14f",
             "width": 6,
-            "label": "沙沱浮桥"
+            "label": "沙沱浮桥",
+            "icon": "bridge"
           }
         }
       ],
@@ -692,7 +704,8 @@
             ],
             "color": "#e0b14f",
             "width": 6,
-            "label": "上/中浮桥"
+            "label": "上/中浮桥",
+            "icon": "bridge"
           }
         },
         {
@@ -710,7 +723,8 @@
             ],
             "color": "#e0b14f",
             "width": 6,
-            "label": ""
+            "label": "",
+            "icon": "bridge"
           }
         },
         {
@@ -728,7 +742,8 @@
             ],
             "color": "#e0b14f",
             "width": 6,
-            "label": "下浮桥"
+            "label": "下浮桥",
+            "icon": "bridge"
           }
         }
       ],

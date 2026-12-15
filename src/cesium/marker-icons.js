@@ -60,7 +60,62 @@ function sceneIcons() {
   );
 
   // 盐船、昼渡：用圆形徽记 + 文字，场景里一眼能认。
-  icons.set("场景-盐船", textBadge("盐"));
+  // 盐船：圆形徽记 + “盐”字 + 小船船体线。
+  icons.set(
+    "场景-盐船",
+    canvasTexture(64, (ctx, size) => {
+      ctx.clearRect(0, 0, size, size);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = "#1d271b";
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#e0b96e";
+      ctx.stroke();
+      ctx.font = 'bold 27px "Microsoft YaHei", "SimHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f8e6b0";
+      ctx.fillText("盐", size / 2, 28);
+      ctx.beginPath();
+      ctx.moveTo(19, 46);
+      ctx.quadraticCurveTo(size / 2, 56, size - 19, 46);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#e0b96e";
+      ctx.stroke();
+    }),
+  );
+
+  // 浮桥：横向桥板 + 立柱的简化桥体。
+  icons.set(
+    "场景-浮桥",
+    canvasTexture(64, (ctx, size) => {
+      ctx.clearRect(0, 0, size, size);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.44, 0, Math.PI * 2);
+      ctx.fillStyle = "#1d271b";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#e0b96e";
+      ctx.stroke();
+      ctx.strokeStyle = "#f5d78e";
+      ctx.lineWidth = 3;
+      for (const y of [26, 34, 42]) {
+        ctx.beginPath();
+        ctx.moveTo(15, y);
+        ctx.lineTo(49, y);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "#b58b4a";
+      for (const x of [20, 32, 44]) {
+        ctx.beginPath();
+        ctx.moveTo(x, 21);
+        ctx.lineTo(x, 47);
+        ctx.stroke();
+      }
+    }),
+  );
+
   icons.set("场景-昼", textBadge("昼", { fill: "#2d2a1a", stroke: "#f1cc76", color: "#ffe5a3" }));
 
   // 渡口脉冲环：billboard 通过 scale / alpha 回调扩散。

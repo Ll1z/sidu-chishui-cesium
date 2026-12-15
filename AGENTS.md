@@ -2,6 +2,7 @@
 
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 当前已完成/未完成与后续路线图：见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
+> 上下文压缩/换设备交接：先读 [HANDOFF.md](HANDOFF.md)。
 >
 > 给后续 agent / 开发者：先读本文件，再读 `README.md`。本项目是**历史战役交互地图**，不是普通 Web 页面；历史准确性、双模式交互和已有视觉规范优先于重构。
 
@@ -149,9 +150,9 @@ README.md                  详细功能与视觉说明
 - `labels`：`{ text, lon, lat, color, size, offsetX, offsetY, id }`。
 - `labels` 之外还有 `symbols`：`{ type: "ferry" | "pass" | "salt" | "day" | "battle" | "crossing", lon, lat, icon?, pulse?, offsetX?, offsetY?, label?, labelOffsetY? }`。
 - `lines`：`{ points, color, width, dash, label }`；`areas`：`{ lon, lat, radius, color, label }`。
-- 场景图标（渡口脉冲环、黄色隘口三角、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
+- 场景图标（渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
 - 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
-- `overview:true` 用四阶段代表路线做总览（当前每阶段最多 2 条，见 `BattleScene.setOverview`）。
+- `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
 
 ### 5.4 历史数据
@@ -198,12 +199,12 @@ README.md                  详细功能与视觉说明
 - 路线端点吸附 + Chaikin 平滑 + 法线箭头动画。
 - 场景覆盖层 `setSceneOverlays(scene)`：标签/线/面。
 - 场景模式 `setSceneMode(true)`：隐藏普通标签。
-- 场景总览 `setOverview(stages)`：四阶段代表路线，分阶段颜色。
+- 场景总览 `setOverview(stages)`：四阶段全部红军行动/进攻路线（当前 54 条），分阶段颜色 + 逐阶段高亮。
 - 场景时间轴效果对应方法：`updateSceneLabel`、`resizeArea`、`focusOverviewStage`。
-- 场景符号：`addSceneSymbol` 支持渡口脉冲环、黄色隘口三角、盐船/昼渡徽记等；纹理见 `marker-icons.js` 的 `sceneIcons()`。
+- 场景符号：`addSceneSymbol` 支持渡口脉冲环、黄色隘口三角、盐船/昼渡徽记等；浮桥桥体通过 `lines[].icon === "bridge"` 在 `addSceneLine` 中生成；纹理见 `marker-icons.js` 的 `sceneIcons()`。
 - 行军线逐段生长：
   - `setStep()` 调用 `scheduleReveal()`；两帧后再开始，避免首帧编译/瓦片加载吃掉动画。
-  - 最多 **3 条红军主行动路线**进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸，并带前端光点。
+  - 最多 **全部红军行动/进攻路线**（不再限 3 条）进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸；重点 3 条带前端光点。
   - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
   - 生长期间隐藏路线箭头；步骤模式还会隐藏路线标签，结束后统一恢复。场景模式下普通标签本来就被 `setSceneMode` 隐藏，只保留场景标注。
   - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
@@ -258,10 +259,10 @@ npm run build
 ## 9. 已知边界
 
 - 没有配音、SRT、素材卡片、录屏/4:04 成片导出；这些属于 FILE 的后期交付流程，不在交互系统内。
-- S14 是简化总览（每阶段最多 2 条代表路线），不是全部 54 条路线。
-- 路线逐段生长目前只覆盖最多 3 条红军主路线；其他路线和作战要素随相机切换统一更新，以保证性能。
+- S14 总览已铺入 54 条红军路线（行动+进攻），未包含国民党军路线；不是全部交战路线全集。
+- 所有红军行动/进攻路线都会逐段生长；国民党军、防御阵地等其余路线随相机切换统一更新，以保证性能。
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
-- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；S10 盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
+- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
@@ -287,8 +288,9 @@ npm run build
 1. `AGENTS.md`（本文件）
 2. `README.md`：功能、视觉、数据、场景模式
 3. `PROJECT_STATUS.md`：当前完成项、已知边界、下一阶段计划
-4. `src/stores/battle-map.js`：状态与交互主流程
-5. `src/cesium/battle-scene.js`：地图表现核心
-6. `public/data/operations.json` + `public/data/scenes.json`：内容数据
-7. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
-8. `src/cesium/viewer.js`：底图与相机
+4. `HANDOFF.md`：会话压缩/换设备时的当前状态交接
+5. `src/stores/battle-map.js`：状态与交互主流程
+6. `src/cesium/battle-scene.js`：地图表现核心
+7. `public/data/operations.json` + `public/data/scenes.json`：内容数据
+8. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
+9. `src/cesium/viewer.js`：底图与相机

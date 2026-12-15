@@ -232,9 +232,11 @@ export class BattleScene {
     }
     ranked.sort((a, b) => b.length - a.length);
     const palette = ["#ffe5ad", "#ffc98a", "#ffdf9c"];
-    ranked.slice(0, 3).forEach((candidate, index) => {
+    ranked.forEach((candidate, index) => {
+      const major = index < 3;
+      const color = major ? palette[index] : "#ffd18a";
       const points = candidate.line.map(([lon, lat]) =>
-        this.position([lon, lat], 36 + index * 4),
+        this.position([lon, lat], 36 + Math.min(index, 4) * 4),
       );
       const lengths = [0];
       for (let i = 1; i < points.length; i += 1) {
@@ -244,19 +246,22 @@ export class BattleScene {
       }
       const polyline = this.previewPolylineCollection.add({
         positions: [points[0], points[1]],
-        width: index === 0 ? 7 : 4.8,
+        width: index === 0 ? 7 : major ? 4.8 : 3.2,
         material: C.Material.fromType("PolylineGlow", {
-          color: css(palette[index]),
-          glowPower: 0.25,
+          color: css(color),
+          glowPower: major ? 0.25 : 0.12,
         }),
       });
-      const head = this.previewHeadCollection.add({
-        position: points[0],
-        pixelSize: index === 0 ? 13 : 9,
-        color: css(palette[index]),
-        outlineColor: css("#5d3d21"),
-        outlineWidth: 2,
-      });
+      let head = null;
+      if (major) {
+        head = this.previewHeadCollection.add({
+          position: points[0],
+          pixelSize: index === 0 ? 13 : 9,
+          color: css(color),
+          outlineColor: css("#5d3d21"),
+          outlineWidth: 2,
+        });
+      }
       this.previewLines.push({ polyline, points, lengths });
       this.previewHeads.push(head);
     });
@@ -1008,6 +1013,22 @@ export class BattleScene {
         }),
       });
     }
+    if (item.icon === "bridge") {
+      const image = this.markerIcons.get("场景-浮桥");
+      if (image) {
+        const middle = points[Math.floor((points.length - 1) / 2)];
+        this.sceneOverlaySource.entities.add({
+          position: this.position(middle, 62),
+          billboard: {
+            image,
+            width: 30,
+            height: 30,
+            pixelOffset: new C.Cartesian2(0, -16),
+            disableDepthTestDistance: Infinity,
+          },
+        });
+      }
+    }
   }
 
   addSceneArea(item) {
@@ -1027,12 +1048,13 @@ export class BattleScene {
     if (item.id) this.sceneAreas.set(item.id, entity);
     if (item.label) {
       const labelLat = item.lat + (item.radius || 6000) / 111000;
-      this.sceneOverlaySource.entities.add({
+      const labelEntity = this.sceneOverlaySource.entities.add({
         position: this.position([item.lon, labelLat], 45),
         label: this.overlayLabel(item.label, item.color || "#f0d28a", {
           offsetY: 2,
         }),
       });
+      if (item.id) this.sceneLabels.set(`${item.id}-label`, labelEntity);
     }
   }
 
@@ -1078,7 +1100,7 @@ export class BattleScene {
       return;
     }
     const palette = ["#e0815f", "#e0b14f", "#8fb7d8", "#c9a6e0"];
-    const redCategories = new Set(["红军行动方向"]);
+    const redCategories = new Set(["红军行动方向", "红军进攻方向"]);
     stages.forEach((features, stageIndex) => {
       const candidates = [];
       for (const feature of features) {
@@ -1101,16 +1123,15 @@ export class BattleScene {
       }
       candidates
         .sort((a, b) => b.length - a.length)
-        .slice(0, 2)
         .forEach(({ line }) => {
           const color = palette[stageIndex % palette.length];
           const entity = this.overviewSource.entities.add({
             polyline: {
               positions: coordinates3D(smoothLine(snapLine(line))),
-              width: 3.4,
+              width: 2.8,
               clampToGround: true,
               zIndex: 8,
-              material: css(color).withAlpha(0.82),
+              material: css(color).withAlpha(0.78),
             },
           });
           this.overviewEntries.push({ stage: stageIndex, entity, color });
