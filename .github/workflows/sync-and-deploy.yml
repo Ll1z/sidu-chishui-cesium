@@ -2,7 +2,8 @@ name: Sync Gitee and deploy Netlify
 
 on:
   schedule:
-    # GitHub Actions 最短调度间隔为 5 分钟；Gitee push 后最迟约 5–10 分钟同步并部署。
+    # GitHub Actions minimum cron interval is 5 minutes.
+    # A Gitee push is synced and deployed within about 5-10 minutes.
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
