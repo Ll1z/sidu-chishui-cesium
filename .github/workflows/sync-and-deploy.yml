@@ -22,7 +22,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          # SYNC_TOKEN 需要 repo + workflow 权限；GITHUB_TOKEN 不能更新 workflow 文件。
+          token: ${{ secrets.SYNC_TOKEN }}
 
       - name: Sync master from Gitee
         id: sync
