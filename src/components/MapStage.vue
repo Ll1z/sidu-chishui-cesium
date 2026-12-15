@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useBattleMap } from "../stores/battle-map.js";
 import StepIntro from "./StepIntro.vue";
 import SceneIntro from "./SceneIntro.vue";
@@ -18,6 +18,9 @@ const {
 } = useBattleMap();
 
 const mapElement = ref(null);
+const loadPercent = computed(() =>
+  Math.max(0, Math.min(100, Math.round(state.loadProgress))),
+);
 
 onMounted(() => {
   init(mapElement.value);
@@ -32,7 +35,18 @@ onBeforeUnmount(destroy);
     <Transition name="map-loading">
       <div v-if="state.loadingMap" class="map-loading" role="status" aria-live="polite">
         <span class="map-loader" aria-hidden="true"></span>
-        <span>地图影像加载中</span>
+        <strong>{{ state.loadPhase || "地图影像加载中" }}</strong>
+        <div
+          class="map-loading-progress"
+          role="progressbar"
+          aria-label="地图加载进度"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="loadPercent"
+        >
+          <i :style="{ width: loadPercent + '%' }"></i>
+        </div>
+        <span class="map-loading-pct">{{ loadPercent }}%</span>
       </div>
     </Transition>
     <div

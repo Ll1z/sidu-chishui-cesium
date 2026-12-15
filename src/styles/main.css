@@ -49,6 +49,7 @@ button:disabled {
   background:
     linear-gradient(90deg, #10251fee 2%, #122a23b8 40%, #10221d20 78%),
     var(--cover-image) center/cover;
+  background-color: #10251f;
   color: #fff9e8;
 }
 .cover-inner {
@@ -84,9 +85,53 @@ button:disabled {
   border-radius: 2px;
   font-weight: 700;
   font-size: 15px;
+  transition:
+    background 0.25s ease,
+    opacity 0.25s ease;
+}
+.cover button:disabled {
+  opacity: 0.68;
+  cursor: progress;
 }
 .cover button span {
   margin-left: 24px;
+}
+.cover-loading {
+  width: min(340px, 74vw);
+  margin-top: 18px;
+}
+.cover-loading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #f2e4c8;
+}
+.cover-loading-row b {
+  font-variant-numeric: tabular-nums;
+  color: #f6d690;
+}
+.cover-progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 99px;
+  background: rgba(255, 249, 232, 0.18);
+  overflow: hidden;
+}
+.cover-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #d28a69, #f6d690);
+  transition: width 0.35s ease;
+}
+.cover-loading p {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.65;
+  color: rgba(255, 249, 232, 0.74);
 }
 .cover-source {
   position: absolute;
@@ -585,7 +630,7 @@ aside h3 {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   color: #eadfc8;
   font-size: 12px;
   letter-spacing: 0.12em;
@@ -593,6 +638,32 @@ aside h3 {
     radial-gradient(circle at 50% 45%, #31423880, #0b1511e8 68%),
     #0b1511;
   pointer-events: none;
+}
+.map-loading strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.map-loading-progress {
+  width: min(240px, 58vw);
+  height: 4px;
+  margin-top: 2px;
+  border-radius: 99px;
+  background: rgba(234, 223, 200, 0.18);
+  overflow: hidden;
+}
+.map-loading-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c9895e, #e8c887);
+  transition: width 0.35s ease;
+}
+.map-loading-pct {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+  color: #e8c887;
 }
 
 .map-loader {

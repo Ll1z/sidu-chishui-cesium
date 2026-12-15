@@ -168,14 +168,14 @@ README.md                  详细功能与视觉说明
 
 `src/stores/battle-map.js` 是唯一状态入口。关键状态：
 
-- 基础：`ready/entered/loadingMap/selected/panelOpen/tilted/motion`
+- 基础：`ready/entered/loadingMap/mapReady/loadProgress/loadPhase/selected/panelOpen/tilted/motion`
 - 阶段步骤：`activeIndex/stepIndex/stepPlaying/stepElapsed/stepDuration/stepSpeed`
 - 场景：`scenes/sceneMode/sceneFading/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`
 - 加载数据：`operationStages/sources/balance/features/...`
 
 关键流程：
 
-- `init()`：初始化 viewer、BattleScene、数据、事件、时钟。
+- `init()`：初始化 viewer、BattleScene、数据、事件、时钟；同步维护 `loadProgress`（0–100）与 `loadPhase`。`loadAssets` 分阶段上报数据/地形/图标进度；`createViewer` 后 78%，瓦片 `tileLoadProgressEvent` 推进到 96%，到 0 或 12s 兜底时 100%。
 - `loadStage(index)`：加载阶段要素，按名称/类别/类型去重共享点和阶段点。
 - `goStep(index, animated, options)`：按 `dates/categories` 重建路线、节点、相机。
 - `loadScene(index, animated, options)`：**无黑屏转场**；先启动 2.8s 相机飞行，约 650ms 后 `applyScene(..., { skipCamera: true })` 换内容。
@@ -186,7 +186,8 @@ README.md                  详细功能与视觉说明
 ### 6.2 场景模式 UI
 
 - `App.vue`：`InfoRail` 和 `StageTimeline` 在场景模式隐藏。
-- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；没有黑屏遮罩，转场由相机飞行完成。
+- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；没有黑屏遮罩，转场由相机飞行完成。加载遮罩显示 `loadPhase`、进度条和百分比。
+- `CoverView.vue`：封面标题/按钮/右下角“AGRS四渡赤水专题”；核心就绪前按钮禁用并显示百分比，封面进度条显示阶段；地图影像未就绪时提示可先进入。
 - `SceneIntro.vue`：场景标题/副标题/说明/数据条。
 - `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、退出；键盘控制。
 - `AppHeader.vue`：模式切换、返回封面、全屏。

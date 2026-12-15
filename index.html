@@ -17,9 +17,106 @@
     <link rel="dns-prefetch" href="https://t5.tianditu.gov.cn" />
     <link rel="dns-prefetch" href="https://t6.tianditu.gov.cn" />
     <link rel="dns-prefetch" href="https://t7.tianditu.gov.cn" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0e1a15;
+      }
+      #app {
+        min-height: 100vh;
+      }
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: #fff9e8;
+        font-family: "Microsoft YaHei", sans-serif;
+        background:
+          radial-gradient(circle at 50% 45%, #263c31, #0e1a15 72%),
+          #0e1a15;
+      }
+      .boot-emblem {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin-bottom: 6px;
+        border: 1px solid #d28a69;
+        color: #f6e8cd;
+        font: 700 26px "SimSun", serif;
+      }
+      .boot-date {
+        margin: 0;
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        color: #e7c6a1;
+      }
+      .boot h1 {
+        margin: 6px 0 0;
+        font: 700 clamp(38px, 6vw, 64px) / 1.2 "STZhongsong", "SimSun", serif;
+        letter-spacing: 0.14em;
+      }
+      .boot-sub {
+        margin: 2px 0 16px;
+        font-size: 15px;
+        letter-spacing: 0.26em;
+        color: #e9dfc8;
+      }
+      .boot-bar {
+        width: min(260px, 62vw);
+        height: 3px;
+        border-radius: 99px;
+        background: rgba(255, 249, 232, 0.16);
+        overflow: hidden;
+      }
+      .boot-bar i {
+        display: block;
+        width: 38%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #d28a69, #f6d690);
+        animation: boot-slide 1.25s ease-in-out infinite;
+      }
+      .boot-note {
+        margin: 6px 0 0;
+        font-size: 11px;
+        letter-spacing: 0.1em;
+        color: rgba(255, 249, 232, 0.68);
+      }
+      @keyframes boot-slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(370%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-bar i {
+          width: 100%;
+          animation: none;
+          opacity: 0.7;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-emblem" aria-hidden="true">川</div>
+        <p class="boot-date">1935 年 1 月 — 3 月</p>
+        <h1>四渡赤水</h1>
+        <p class="boot-sub">三维战役地图</p>
+        <div class="boot-bar" aria-hidden="true"><i></i></div>
+        <p class="boot-note">正在加载三维引擎与地图资源…</p>
+      </div>
+    </div>
     <noscript>本专题需要启用 JavaScript 才能显示三维地图。</noscript>
     <script type="module" src="/src/main.js"></script>
   </body>

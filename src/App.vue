@@ -22,7 +22,14 @@ watch(
 </script>
 
 <template>
-  <CoverView v-if="!state.entered" :ready="state.ready" @enter="enter" />
+  <CoverView
+    v-if="!state.entered"
+    :ready="state.ready"
+    :progress="state.loadProgress"
+    :phase="state.loadPhase"
+    :map-ready="state.mapReady"
+    @enter="enter"
+  />
   <div
     class="app"
     :class="{ 'panel-open': state.panelOpen, 'scene-mode': state.sceneMode }"

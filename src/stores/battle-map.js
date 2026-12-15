@@ -33,6 +33,8 @@ const state = shallowReactive({
   error: "",
   loadingMap: true,
   mapReady: false,
+  loadProgress: 0,
+  loadPhase: "正在准备加载",
   layerVisibility: {},
   basemapAvailable: false,
   basemap: { imagery: false, labels: false, boundaries: false },
@@ -64,6 +66,16 @@ let sceneReturn = null;
 let sceneTransitionTimer = null;
 let sceneTransitionToken = 0;
 let loadFallbackTimer = null;
+let tileMaxRemaining = 0;
+
+function setLoadProgress(value, phase) {
+  const next = Math.max(
+    state.loadProgress,
+    Math.min(100, Math.round(value)),
+  );
+  state.loadProgress = next;
+  if (phase) state.loadPhase = phase;
+}
 
 const activeStage = computed(() => state.stages[state.activeIndex] ?? null);
 
@@ -164,22 +176,38 @@ const stepText = computed(() => {
 
 function loadAssets() {
   if (!assetsPromise) {
-    assetsPromise = Promise.all([
-      loadCampaign(),
-      loadTerrain(),
-      loadArrowIcons(routeStyles),
-      loadMarkerIcons(),
-    ])
-      .then(([campaignData, terrain, icons, markerIcons]) => ({
+    assetsPromise = (async () => {
+      setLoadProgress(6, "正在读取战役数据");
+      const campaignData = await loadCampaign();
+      setLoadProgress(30, "正在加载地形与图标");
+      const terrainPromise = loadTerrain().then((terrain) => {
+        setLoadProgress(44, "地形数据已就绪");
+        return terrain;
+      });
+      const iconsPromise = loadArrowIcons(routeStyles).then((icons) => {
+        setLoadProgress(50, "路线图标已就绪");
+        return icons;
+      });
+      const markerPromise = loadMarkerIcons().then((markerIcons) => {
+        setLoadProgress(54, "场景图标已就绪");
+        return markerIcons;
+      });
+      const [terrain, icons, markerIcons] = await Promise.all([
+        terrainPromise,
+        iconsPromise,
+        markerPromise,
+      ]);
+      setLoadProgress(58, "资源已就绪，正在初始化三维地图");
+      return {
         campaign: campaignData,
         terrain,
         icons,
         markerIcons,
-      }))
-      .catch((error) => {
-        assetsPromise = null;
-        throw error;
-      });
+      };
+    })().catch((error) => {
+      assetsPromise = null;
+      throw error;
+    });
   }
   return assetsPromise;
 }
@@ -280,13 +308,18 @@ function wire(viewer, battle) {
 
   const tileProgress = (remaining) => {
     if (state.mapReady) return;
-    if (remaining === 0) {
-      state.mapReady = true;
-      state.loadingMap = false;
-      if (loadFallbackTimer) {
-        clearTimeout(loadFallbackTimer);
-        loadFallbackTimer = null;
-      }
+    if (remaining > 0) {
+      tileMaxRemaining = Math.max(tileMaxRemaining, remaining);
+      const ratio = 1 - remaining / tileMaxRemaining;
+      setLoadProgress(78 + Math.round(ratio * 18), "正在加载地图影像");
+      return;
+    }
+    state.mapReady = true;
+    state.loadingMap = false;
+    setLoadProgress(100, "地图已就绪");
+    if (loadFallbackTimer) {
+      clearTimeout(loadFallbackTimer);
+      loadFallbackTimer = null;
     }
   };
   viewer.scene.globe.tileLoadProgressEvent.addEventListener(tileProgress);
@@ -314,6 +347,9 @@ async function doInit(container) {
   state.error = "";
   state.loadingMap = true;
   state.mapReady = false;
+  state.loadProgress = 0;
+  state.loadPhase = "正在准备加载";
+  tileMaxRemaining = 0;
   if (loadFallbackTimer) clearTimeout(loadFallbackTimer);
   loadFallbackTimer = null;
   const assets = await loadAssets();
@@ -347,12 +383,14 @@ async function doInit(container) {
     layerLegend.map(([name]) => [name, true]),
   );
 
+  setLoadProgress(62, "正在初始化三维地图");
   const created = await createViewer(
     container,
     campaign.raster,
     assets.terrain,
     campaign.tianditu,
   );
+  setLoadProgress(74, "正在准备地图影像");
   const viewer = created.viewer;
   basemapLayers = created.basemap;
   detailLayer = created.detailLayer;
@@ -387,10 +425,12 @@ async function doInit(container) {
   }
   state.basemap = defaultBasemap;
   wire(viewer, battle);
+  setLoadProgress(78, "正在加载地图影像");
   state.ready = true;
   loadFallbackTimer = setTimeout(() => {
     state.loadingMap = false;
     state.mapReady = true;
+    setLoadProgress(100, "地图已就绪");
     loadFallbackTimer = null;
   }, 12000);
 
@@ -415,6 +455,7 @@ function init(container) {
   initPromise = doInit(container)
     .catch((error) => {
       console.error(error);
+      state.loadPhase = "加载失败";
       state.error =
         "无法打开地图，请检查资源路径。详细信息：" + error.message;
     })
