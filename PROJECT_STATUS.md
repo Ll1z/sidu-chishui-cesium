@@ -1,6 +1,6 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `be30584`（P1 收尾提交见 `git log`）
+> 文档基线：`master` @ `0d809bd`（P1 收尾提交）
 > 更新时间：2026-12-15
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
@@ -303,6 +303,7 @@ FILE 是 4:04 成片/3:34 配音的后期规范，交互版刻意没有做完整
 ## 8. 本轮相关提交
 
 ```text
+0d809bd feat: 完成 P1 场景增强剩余项
 be30584 feat: 无黑屏相机跟随转场、镜头缓动与水印移除
 1e789cb feat: P1 场景增强——符号系统、多镜头与生长同步
 9dac643 docs: 完善自动部署与 SYNC_TOKEN 说明

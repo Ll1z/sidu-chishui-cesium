@@ -91,6 +91,7 @@ git push origin master
 ## 6. 最近关键提交
 
 ```text
+0d809bd feat: 完成 P1 场景增强剩余项
 be30584 feat: 无黑屏相机跟随转场、镜头缓动与水印移除
 1e789cb feat: P1 场景增强——符号系统、多镜头与生长同步
 51cb466 docs: 记录 P1 场景增强与部署验证
