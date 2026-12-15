@@ -146,8 +146,10 @@ README.md                  详细功能与视觉说明
 }
 ```
 
-- `duration` 单位毫秒。
-- `effects[].at` 是场景内时间（毫秒）。
+- `labels`：`{ text, lon, lat, color, size, offsetX, offsetY, id }`。
+- `labels` 之外还有 `symbols`：`{ type: "ferry" | "pass" | "salt" | "day" | "battle" | "crossing", lon, lat, icon?, pulse?, offsetX?, offsetY?, label?, labelOffsetY? }`。
+- `lines`：`{ points, color, width, dash, label }`；`areas`：`{ lon, lat, radius, color, label }`。
+- 场景图标（渡口脉冲环、黄色隘口三角、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
 - 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
 - `overview:true` 用四阶段代表路线做总览（当前每阶段最多 2 条，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
@@ -198,11 +200,14 @@ README.md                  详细功能与视觉说明
 - 场景模式 `setSceneMode(true)`：隐藏普通标签。
 - 场景总览 `setOverview(stages)`：四阶段代表路线，分阶段颜色。
 - 场景时间轴效果对应方法：`updateSceneLabel`、`resizeArea`、`focusOverviewStage`。
+- 场景符号：`addSceneSymbol` 支持渡口脉冲环、黄色隘口三角、盐船/昼渡徽记等；纹理见 `marker-icons.js` 的 `sceneIcons()`。
 - 行军线逐段生长：
   - `setStep()` 调用 `scheduleReveal()`；两帧后再开始，避免首帧编译/瓦片加载吃掉动画。
   - 最多 **3 条红军主行动路线**进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸，并带前端光点。
   - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
+  - 生长期间隐藏路线箭头；步骤模式还会隐藏路线标签，结束后统一恢复。场景模式下普通标签本来就被 `setSceneMode` 隐藏，只保留场景标注。
   - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
+- S07/S09 用 `effects[].camera` 做场景内多镜头（S07：贴河 → 码头特写 → 抬镜；S09：关前 → 小尖山 → 遵义方向）。
 - 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
 ### 6.4 场景转场
@@ -254,7 +259,8 @@ npm run build
 - 没有配音、SRT、素材卡片、录屏/4:04 成片导出；这些属于 FILE 的后期交付流程，不在交互系统内。
 - S14 是简化总览（每阶段最多 2 条代表路线），不是全部 54 条路线。
 - 路线逐段生长目前只覆盖最多 3 条红军主路线；其他路线和作战要素在转场遮罩下统一淡入，以保证性能。
-- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；路线上的标签和箭头没有逐帧延迟。
+- 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
+- 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；S10 盐船/昼渡是 canvas 徽记示意，不是写实素材。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。

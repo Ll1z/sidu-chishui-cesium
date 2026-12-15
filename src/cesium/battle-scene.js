@@ -139,6 +139,7 @@ export class BattleScene {
     this.revealStart = 0;
     this.revealDuration = 2200;
     this.revealActive = false;
+    this.arrowsHiddenForReveal = false;
     this.revealPaused = false;
     this.revealElapsed = 0;
     this.revealLastTick = 0;
@@ -156,8 +157,12 @@ export class BattleScene {
         this.viewer.scene.requestRender();
       }
       if (!this.revealActive && !sceneDrawing) return;
-      if (this.revealActive && this.revealElapsed > this.revealDuration + 120)
+      if (this.revealActive && this.revealElapsed > this.revealDuration + 120) {
         this.revealActive = false;
+        this.restoreRouteArrows();
+        this.labelsDirty = true;
+        this.viewer.scene.requestRender();
+      }
       this.viewer.scene.requestRender();
     });
     for (const feature of river.features)
@@ -182,6 +187,14 @@ export class BattleScene {
       this.sceneRevealUntil,
       performance.now() + duration + 120,
     );
+    this.viewer.scene.requestRender();
+  }
+
+  restoreRouteArrows() {
+    if (!this.arrowsHiddenForReveal) return;
+    for (const [category, group] of this.animation.groups)
+      group.show = this.layers.get(category).show;
+    this.arrowsHiddenForReveal = false;
     this.viewer.scene.requestRender();
   }
 
@@ -641,6 +654,9 @@ export class BattleScene {
     for (const [category, group] of this.animation.groups)
       group.show = this.layers.get(category).show;
     this.animation.setStep(activeDates);
+    // 行军线生长期间先隐藏路线箭头；生长结束后与标签一起出现。
+    for (const group of this.animation.groups.values()) group.show = false;
+    this.arrowsHiddenForReveal = true;
     this.labelEntries.sort((a, b) => a.priority - b.priority);
     this.labelsDirty = true;
     this.viewer.scene.requestRender();
@@ -863,7 +879,79 @@ export class BattleScene {
     for (const item of scene.labels || []) this.addSceneLabel(item);
     for (const item of scene.lines || []) this.addSceneLine(item);
     for (const item of scene.areas || []) this.addSceneArea(item);
+    for (const item of scene.symbols || []) this.addSceneSymbol(item);
     this.viewer.scene.requestRender();
+  }
+
+  addSceneSymbol(item) {
+    const position = this.position([item.lon, item.lat], 36);
+    const offset = new C.Cartesian2(item.offsetX || 0, item.offsetY || 0);
+    const addBillboard = (iconName, width, height, pixelOffset = offset) => {
+      const image = this.markerIcons.get(iconName);
+      if (!image) return;
+      this.sceneOverlaySource.entities.add({
+        position,
+        billboard: {
+          image,
+          width,
+          height,
+          pixelOffset,
+          disableDepthTestDistance: Infinity,
+        },
+      });
+    };
+
+    if (item.type === "ferry") {
+      if (item.icon !== false) addBillboard("战役-渡口", 23, 23);
+      if (item.pulse !== false) {
+        const ring = this.markerIcons.get("场景-脉冲环");
+        if (ring) {
+          for (let index = 0; index < 2; index += 1) {
+            const phaseOffset = index * 0.5;
+            const scale = new C.CallbackProperty(() => {
+              const phase = ((performance.now() / 1700 + phaseOffset) % 1 + 1) % 1;
+              return 0.62 + phase * 1.15;
+            }, false);
+            const color = new C.CallbackProperty(() => {
+              const phase = ((performance.now() / 1700 + phaseOffset) % 1 + 1) % 1;
+              return css("#ffe1a3").withAlpha((1 - phase) * 0.78);
+            }, false);
+            this.sceneOverlaySource.entities.add({
+              position,
+              billboard: {
+                image: ring,
+                width: 64,
+                height: 64,
+                pixelOffset: offset,
+                scale,
+                color,
+                disableDepthTestDistance: Infinity,
+              },
+            });
+          }
+        }
+      }
+    } else if (item.type === "pass") {
+      addBillboard("场景-隘口", 34, 34);
+    } else if (item.type === "salt") {
+      addBillboard("场景-盐船", 25, 25);
+    } else if (item.type === "day") {
+      addBillboard("场景-昼", 27, 27);
+    } else if (item.type === "battle") {
+      addBillboard("战役-战斗", 26, 26);
+    } else if (item.type === "crossing") {
+      addBillboard("战役-渡口", 23, 23);
+    }
+
+    if (item.label) {
+      this.sceneOverlaySource.entities.add({
+        position,
+        label: this.overlayLabel(item.label, item.color || "#f0d28a", {
+          offsetX: item.labelOffsetX ?? 0,
+          offsetY: item.labelOffsetY ?? 18,
+        }),
+      });
+    }
   }
 
   addSceneLabel(item) {
@@ -1054,7 +1142,14 @@ export class BattleScene {
       if (changed) scene.requestRender();
       return;
     }
-    for (const { entity, category, position, text } of this.labelEntries) {
+    for (const { entity, category, position, text, route } of this.labelEntries) {
+      if (route && this.revealActive) {
+        if (entity.label.show?.getValue() !== false) {
+          entity.label.show = false;
+          changed = true;
+        }
+        continue;
+      }
       const screen = scene.cartesianToCanvasCoordinates(position);
       let show = false;
       if (
