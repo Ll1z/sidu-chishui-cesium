@@ -13,11 +13,17 @@ const {
   prevScene,
   seekScene,
   cycleSceneSpeed,
+  toggleNarration,
   exitSceneMode,
 } = useBattleMap();
 
 function onKeydown(event) {
   if (!state.sceneMode || event.defaultPrevented) return;
+  if (event.code === "KeyM") {
+    event.preventDefault();
+    toggleNarration();
+    return;
+  }
   const target = event.target;
   if (target?.closest?.("input, textarea, select, button, a")) return;
   if (event.code === "Space") {
@@ -111,6 +117,43 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
     </div>
 
     <div class="op-tail">
+      <button
+        class="op-narration"
+        :class="{
+          on: state.narrationEnabled,
+          blocked: state.narrationBlocked,
+        }"
+        :aria-pressed="state.narrationEnabled"
+        :aria-label="state.narrationEnabled ? '关闭旁白' : '开启旁白'"
+        :disabled="!state.narrationAvailable"
+        :title="
+          !state.narrationAvailable
+            ? '旁白加载中或不可用'
+            : state.narrationBlocked
+              ? '点击开启旁白声音'
+              : state.narrationEnabled
+                ? '关闭旁白（M）'
+                : '开启旁白（M）'
+        "
+        @click="toggleNarration()"
+      >
+        <svg
+          class="op-narration-icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path d="M4 9v6h4l5 4V5L8 9H4z" />
+          <path
+            v-if="state.narrationEnabled"
+            class="wave"
+            d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12"
+          />
+          <path v-else class="wave" d="M16 9l5 6M21 9l-5 6" />
+        </svg>
+        <span class="op-narration-label">
+          {{ state.narrationBlocked ? "开旁白" : "旁白" }}
+        </span>
+      </button>
       <button
         class="op-speed"
         :aria-label="`场景速度 ${state.sceneSpeed} 倍`"

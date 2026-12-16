@@ -19,6 +19,7 @@
   - S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；
   - S05/S10 浮桥桥体徽记、S10 盐船船体线。
 - 自动部署：Gitee → GitHub Actions → Netlify 已实跑成功；Gitee push 后 cron 约 5–10 分钟自动上线，或手动 `workflow_dispatch`。
+- 场景旁白：已接入 FILE 定版 3:34 录音（`public/assets/audio/narration-3m34s.mp3`），默认开启；底部“旁白”按钮或 `M` 键随时开关；随播放/暂停、切场、倍速、页面可见性同步；切换场景暂停约 0.65s。详见 `NARRATION.md`。
 - 最新验证：15 场景、23 步、公网页面均无控制台错误；S03 全部 6 条红军路线预览、S14 54 条总览均正常。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
@@ -32,12 +33,13 @@
 - 浮桥/盐船仍是 canvas 徽记，不是写实素材；S05/S10 不是逐桥点亮。
 - 加载体验：首屏先显示启动页；封面显示“正在加载 x%”与阶段进度条，核心就绪后按钮变为“进入专题”；地图影像未就绪时封面和地图遮罩继续显示进度。封面右下角为“AGRS四渡赤水专题”。
 - 首屏地图未加载完时仍会显示“地图影像加载中”遮罩（带进度条）；地图就绪后场景切换无黑屏。
+- 旁白目前只有开关，没有独立音量条；采用 FILE 定版 3:34 录音，没有重写台词；尚未做 SRT 字幕、素材卡、4:04 成片。
 - 可选：自定义域名、缓存/压缩策略、首屏/底图耗时记录。
 
 ### 下一阶段（P2/P3）
 
 - P2：23 步逐条复核史料；统一“意图/示意”图例；补来源链接。
-- P3：如果要 FILE 的 4:04 成片，做配音/SRT/素材卡片/录屏剪辑；不要在交互页面里硬编码视频。
+- P3：如果要 FILE 的 4:04 成片，基于已接入的 3:34 旁白做 SRT 对轴、素材卡片、录屏剪辑；不要在交互页面里硬编码视频。
 
 ## 3. 关键位置
 
@@ -49,6 +51,7 @@
 | 相机与缓动 | `src/cesium/viewer.js`（`frameStep`，`QUINTIC_IN_OUT`） |
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js`（`addSceneSymbol` / `addSceneLine` / `setOverview` / `showPreview`） |
 | 场景图标纹理 | `src/cesium/marker-icons.js`（`sceneIcons()`） |
+| 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`BattleScene` 所在 store 的旁白函数；说明见 `NARRATION.md` |
 | 自动部署 | `.github/workflows/sync-and-deploy.yml` |
 
 ## 4. 验证命令

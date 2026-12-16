@@ -10,6 +10,7 @@ import {
   layerLegend,
   routeStyles,
 } from "../cesium/layers.js";
+import { assetUrl } from "../cesium/assets.js";
 
 /**
  * 单页应用只维护一个 Cesium 场景，因此用模块级 state 作为轻量 store。
@@ -50,6 +51,10 @@ const state = shallowReactive({
   scenePlaying: false,
   sceneElapsed: 0,
   sceneSpeed: 1,
+  narrationEnabled: true,
+  narrationPlaying: false,
+  narrationAvailable: false,
+  narrationBlocked: false,
 });
 
 let campaign = null;
@@ -67,6 +72,141 @@ let sceneTransitionTimer = null;
 let sceneTransitionToken = 0;
 let loadFallbackTimer = null;
 let tileMaxRemaining = 0;
+let narrationAudio = null;
+let narrationVolume = 0.9;
+
+function sceneStartMs(index = state.sceneIndex) {
+  let total = 0;
+  for (let i = 0; i < index; i += 1) total += state.scenes[i]?.duration || 0;
+  return total;
+}
+
+function narrationTarget() {
+  return (sceneStartMs() + state.sceneElapsed) / 1000;
+}
+
+function syncNarrationTime() {
+  if (!narrationAudio) return;
+  const target = narrationTarget();
+  const duration = Number.isFinite(narrationAudio.duration)
+    ? narrationAudio.duration
+    : null;
+  const safeTarget = duration
+    ? Math.min(target, Math.max(0, duration - 0.08))
+    : target;
+  try {
+    if (Math.abs(narrationAudio.currentTime - safeTarget) > 0.06)
+      narrationAudio.currentTime = safeTarget;
+  } catch {
+    // 元数据尚未就绪时跳过定位，loadedmetadata 后会自动补齐。
+  }
+  narrationAudio.playbackRate = state.sceneSpeed;
+}
+
+function stopNarration() {
+  if (!narrationAudio) return;
+  narrationAudio.pause();
+  state.narrationPlaying = false;
+}
+
+function handleNarrationFailure(error) {
+  state.narrationPlaying = false;
+  // 浏览器自动播放限制：先关闭旁白，用户点“旁白”按钮时可在手势内重新开启。
+  if (error?.name === "NotAllowedError") {
+    state.narrationEnabled = false;
+    state.narrationBlocked = true;
+  }
+}
+
+function attemptNarration() {
+  if (
+    !narrationAudio ||
+    !state.narrationEnabled ||
+    !state.narrationAvailable
+  )
+    return;
+  syncNarrationTime();
+  const promise = narrationAudio.play();
+  if (promise?.then)
+    promise
+      .then(() => {
+        if (!state.sceneMode || !state.scenePlaying || !state.narrationEnabled)
+          stopNarration();
+      })
+      .catch(handleNarrationFailure);
+}
+
+function startNarrationAtScene() {
+  if (!narrationAudio) return;
+  if (
+    !state.narrationEnabled ||
+    !state.scenePlaying ||
+    !state.narrationAvailable
+  ) {
+    stopNarration();
+    return;
+  }
+  attemptNarration();
+}
+
+function playNarrationIfPlaying() {
+  if (
+    !state.sceneMode ||
+    !state.scenePlaying ||
+    state.sceneFading ||
+    state.loadingMap
+  ) {
+    stopNarration();
+    return;
+  }
+  attemptNarration();
+}
+
+function toggleNarration(force) {
+  if (!state.narrationAvailable) return;
+  const next = typeof force === "boolean" ? force : !state.narrationEnabled;
+  state.narrationEnabled = next;
+  state.narrationBlocked = false;
+  if (!next) {
+    stopNarration();
+    return;
+  }
+  playNarrationIfPlaying();
+}
+
+function setupNarration(config = null) {
+  stopNarration();
+  narrationAudio = null;
+  state.narrationAvailable = false;
+  state.narrationPlaying = false;
+  state.narrationBlocked = false;
+  state.narrationEnabled = config?.enabledByDefault !== false;
+  if (!config?.src) return;
+  narrationVolume = config.volume ?? 0.9;
+  narrationAudio = new Audio(assetUrl(config.src));
+  narrationAudio.preload = "auto";
+  narrationAudio.volume = narrationVolume;
+  narrationAudio.addEventListener("play", () => {
+    state.narrationPlaying = true;
+  });
+  narrationAudio.addEventListener("pause", () => {
+    state.narrationPlaying = false;
+  });
+  narrationAudio.addEventListener("ended", () => {
+    state.narrationPlaying = false;
+  });
+  narrationAudio.addEventListener("loadedmetadata", () => {
+    state.narrationAvailable = true;
+    if (state.sceneMode && state.scenePlaying && state.narrationEnabled)
+      startNarrationAtScene();
+  });
+  narrationAudio.addEventListener("error", () => {
+    state.narrationAvailable = false;
+    state.narrationEnabled = false;
+    state.narrationPlaying = false;
+  });
+  state.narrationAvailable = true;
+}
 
 function setLoadProgress(value, phase) {
   const next = Math.max(
@@ -290,6 +430,18 @@ function wire(viewer, battle) {
     sceneLastTick = now;
     state.sceneElapsed += delta * 1000 * state.sceneSpeed;
     applyDueSceneEffects();
+    if (state.narrationEnabled && narrationAudio && !narrationAudio.paused) {
+      const target = narrationTarget();
+      if (Math.abs(narrationAudio.currentTime - target) > 0.35) {
+        try {
+          narrationAudio.currentTime = target;
+        } catch {
+          // 忽略元数据切换时的瞬时定位失败。
+        }
+      }
+      if (narrationAudio.playbackRate !== state.sceneSpeed)
+        narrationAudio.playbackRate = state.sceneSpeed;
+    }
     if (state.sceneElapsed >= activeScene.value.duration) {
       if (state.sceneIndex < state.scenes.length - 1) {
         loadScene(state.sceneIndex + 1, true, { keepPlaying: true });
@@ -303,7 +455,11 @@ function wire(viewer, battle) {
   };
   viewer.clock.onTick.addEventListener(sceneTick);
 
-  const visibilityChange = () => battle.animation.refresh();
+  const visibilityChange = () => {
+    battle.animation.refresh();
+    if (document.hidden) stopNarration();
+    else playNarrationIfPlaying();
+  };
   document.addEventListener("visibilitychange", visibilityChange);
 
   const tileProgress = (remaining) => {
@@ -359,6 +515,7 @@ async function doInit(container) {
   state.sources = campaign.operations?.sources ?? [];
   state.balance = campaign.operations?.balance ?? null;
   state.scenes = campaign.scenes?.scenes ?? [];
+  setupNarration(campaign.scenes?.narration ?? null);
   state.sceneMode = false;
   state.sceneFading = false;
   state.sceneIndex = 0;
@@ -445,6 +602,7 @@ async function doInit(container) {
     exitSceneMode,
     state,
     basemap: basemapLayers,
+    narration: () => narrationAudio,
   };
 }
 
@@ -624,6 +782,7 @@ function loadScene(index, animated = true, options = {}) {
   state.sceneIndex = next;
   state.sceneElapsed = 0;
   state.sceneFading = true;
+  stopNarration();
   if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
 
   // 不盖黑幕：先让相机从当前机位飞向新场景，运动过程中再换内容。
@@ -698,6 +857,7 @@ function applyScene(index, animated = true, options = {}) {
   }
   selectFeature(null);
   viewer.scene.requestRender();
+  startNarrationAtScene();
 }
 
 function enterSceneMode(index = 0) {
@@ -717,6 +877,7 @@ function enterSceneMode(index = 0) {
 function exitSceneMode() {
   if (!state.battle || !state.viewer) return;
   cancelSceneTransition();
+  stopNarration();
   state.sceneMode = false;
   state.scenePlaying = false;
   sceneLastTick = 0;
@@ -743,6 +904,7 @@ function nextScene() {
   else {
     state.scenePlaying = false;
     sceneLastTick = 0;
+    stopNarration();
   }
 }
 
@@ -761,6 +923,7 @@ function toggleScenePlay() {
   if (state.scenePlaying) {
     state.scenePlaying = false;
     sceneLastTick = 0;
+    stopNarration();
     return;
   }
   const duration = state.scenes[state.sceneIndex]?.duration || 0;
@@ -771,12 +934,14 @@ function toggleScenePlay() {
     loadScene(0, true, { keepPlaying: true });
   state.scenePlaying = true;
   sceneLastTick = 0;
+  playNarrationIfPlaying();
   state.viewer?.scene.requestRender();
 }
 
 function cycleSceneSpeed() {
   state.sceneSpeed =
     state.sceneSpeed === 1 ? 1.5 : state.sceneSpeed === 1.5 ? 2 : 1;
+  if (narrationAudio) narrationAudio.playbackRate = state.sceneSpeed;
 }
 
 function nextStep() {
@@ -814,6 +979,7 @@ function enter() {
 
 function back() {
   cancelSceneTransition();
+  stopNarration();
   state.entered = false;
   state.panelOpen = false;
   state.stepPlaying = false;
@@ -913,6 +1079,11 @@ function togglePanel() {
 }
 
 function destroy() {
+  stopNarration();
+  narrationAudio = null;
+  state.narrationPlaying = false;
+  state.narrationAvailable = false;
+  state.narrationBlocked = false;
   if (loadFallbackTimer) {
     clearTimeout(loadFallbackTimer);
     loadFallbackTimer = null;
@@ -991,6 +1162,7 @@ export function useBattleMap() {
     seekScene,
     toggleScenePlay,
     cycleSceneSpeed,
+    toggleNarration,
     selectFeature,
     toggleLayer,
     toggleBasemap,

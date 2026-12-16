@@ -3,7 +3,7 @@
 > Gitee 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>  
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>  
 > 新设备/新 agent 上手先读 [AGENTS.md](AGENTS.md)。  
-> 当前进度与后续计划见 [PROJECT_STATUS.md](PROJECT_STATUS.md)；会话压缩/换设备交接见 [HANDOFF.md](HANDOFF.md)。
+> 当前进度与后续计划见 [PROJECT_STATUS.md](PROJECT_STATUS.md)；会话压缩/换设备交接见 [HANDOFF.md](HANDOFF.md)；场景旁白与台词说明见 [NARRATION.md](NARRATION.md)。
 
 「四渡赤水」三维战役地图专题的 Vue 3 重构版：在三维地球上按四个历史阶段展示 1935 年 1—3 月中央红军的行军路线、战斗地域与敌我态势，并在每个阶段内提供按史实分步的战役推演。CesiumJS、本地专题影像与地形数据随工程分发；全球影像、行政区划标注和省级界线通过天地图在线服务加载，需要网络和有效 token。Node.js 只用于开发与构建。
 
@@ -71,8 +71,9 @@ Cesium 默认鼠标操作在本工程中保留：
 FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不是视频播放器：
 
 - 顶部“场景演示”进入，退出后回到 23 步推演。
-- 15 个场景共约 3 分 34 秒，支持播放/暂停、上一场/下一场、点击分段跳转、1×/1.5×/2× 倍速。
-- 键盘：`空格` 播放/暂停，`←` / `→` 上一场/下一场，`Esc` 退出场景。
+- 15 个场景共 3 分 34 秒，支持播放/暂停、上一场/下一场、点击分段跳转、1×/1.5×/2× 倍速。
+- **旁白**：默认开启，使用 `FILE/配音_3分34秒.mp3` 定版录音，15 场时长与 FILE 分镜逐镜对齐；底部“旁白”按钮或 `M` 键可随时开关，开关状态跨场景保持。旁白跟随播放/暂停、切换场景、倍速与页面可见性，切换场景时暂停约 0.65 秒再续；若浏览器拦截自动播放，按钮会显示“开旁白”，点一次即可开启。
+- 键盘：`空格` 播放/暂停，`←` / `→` 上一场/下一场，`M` 开关旁白，`Esc` 退出场景。
 
 ### 平滑转场与线条生长
 
@@ -87,7 +88,8 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 ### 场景界面与数据
 - 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
 - 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加镜头、标签、线或面。
-- `symbols` 用于场景图标：渡口脉冲环、黄色隘口三角、盐船/昼渡徽记等；纹理由 `src/cesium/marker-icons.js` 的 canvas 绘制生成。
+- `symbols` 用于场景图标：渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记等；纹理由 `src/cesium/marker-icons.js` 的 canvas 绘制生成。
+- `scenes.json` 顶层 `narration` 配置旁白：`src`（`assets/audio/narration-3m34s.mp3`）、`title`、`source`（`FILE/配音_3分34秒.mp3`）、`duration`、`enabledByDefault`、`volume`。场景总时长 214 秒与音频长度一致；详见 [NARRATION.md](NARRATION.md)。
 
 场景内容对应 FILE 的 15 镜：
 
@@ -108,7 +110,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 当前场景模式的第一版重点是：场景镜头、高程夸张、场景说明、数据条、关键点位/路线/区域标注、15 段进度控制，以及按时间触发的场景特效：青杠坡口袋面收紧（S03）、敌军 4→8 个团标签跳变（S04）、一渡/茅台浮桥逐次出现（S05/S10）、古蔺隐蔽区与佯动线出现（S11）、鸭溪—白腊坎封锁线出现（S13）、四次路线逐阶段高亮（S14），以及 S07/S09 的相机推近/俯视。
 
-P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 三镜头（贴河→码头→抬镜）、S09 三镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。配音、SRT、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
+P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 三镜头（贴河→码头→抬镜）、S09 三镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。**场景旁白已接入**：使用 FILE 定版的 3 分 34 秒录音，可随时开关；台词与时间码见 [NARRATION.md](NARRATION.md)。SRT 字幕文件、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
 
 场景镜头和高程按 `scenes.json` 调整，例如 `detailBase:false` 的远景场景切换到区域底图，`hideAssembly` 隐藏普通集结地域，`overview:true` 铺入四阶段 54 条红军路线做四次路线总览。
 
@@ -192,7 +194,7 @@ src/
 public/
   data/                    专题数据（campaign.json、operations.json、scenes.json、4 个阶段、地名、赤水河）
   terrain/                 本地高程栅格与 catalog.json
-  assets/                  影像、图例、箭头、战役节点图标、封面
+  assets/                  影像、图例、箭头、战役节点图标、封面、旁白音频（audio/）
   vendor/Cesium/           CesiumJS 发行版及许可
 preview.py                 零依赖静态预览脚本（服务 dist）
 启动演示.cmd               Windows 一键预览
@@ -334,4 +336,4 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 本项目代码采用 **MIT License**，Copyright (c) 2026 li-longzhou，完整文本见 [LICENSE](LICENSE)。
 
-CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。历史地貌底图由 Mapzen 高程瓦片与区域专题影像生成；专题数据与原始区域影像来自天地图长征专题；可选的全球影像、行政注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；高程来自 Mapzen Terrain Tiles。使用与再分发请遵循各自来源的要求。
+CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。历史地貌底图由 Mapzen 高程瓦片与区域专题影像生成；专题数据与原始区域影像来自天地图长征专题；可选的全球影像、行政注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；高程来自 Mapzen Terrain Tiles。使用与再分发请遵循各自来源的要求。场景旁白来自 `FILE/配音_3分34秒.mp3`（项目已收录的定版录音），运行时副本为 `public/assets/audio/narration-3m34s.mp3`，用途与台词说明见 [NARRATION.md](NARRATION.md)。

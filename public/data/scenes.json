@@ -1,4 +1,12 @@
 {
+  "narration": {
+    "src": "assets/audio/narration-3m34s.mp3",
+    "title": "定版旁白（3分34秒）",
+    "source": "FILE/配音_3分34秒.mp3",
+    "duration": 214000,
+    "enabledByDefault": true,
+    "volume": 0.9
+  },
   "scenes": [
     {
       "id": "S01",

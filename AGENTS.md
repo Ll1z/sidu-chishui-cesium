@@ -3,6 +3,7 @@
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 当前已完成/未完成与后续路线图：见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。
 > 上下文压缩/换设备交接：先读 [HANDOFF.md](HANDOFF.md)。
+> 场景旁白与台词时间码：见 [NARRATION.md](NARRATION.md)。
 >
 > 给后续 agent / 开发者：先读本文件，再读 `README.md`。本项目是**历史战役交互地图**，不是普通 Web 页面；历史准确性、双模式交互和已有视觉规范优先于重构。
 
@@ -11,7 +12,7 @@
 用 Vue 3 + CesiumJS 在浏览器中还原 1935 年中央红军四渡赤水的行军与战斗过程，提供两套共享同一张地图的模式：
 
 - **战役推演**：4 个阶段、23 个可自由浏览的步骤，是系统的基本盘。
-- **场景演示**：15 个 FILE 镜头场景的可交互版本，有镜头、高程夸张、场景说明、数据条、时间轴特效，可在顶部切换。
+- **场景演示**：15 个 FILE 镜头场景的可交互版本，有镜头、高程夸张、场景说明、数据条、时间轴特效，并接入 FILE 定版 3 分 34 秒旁白（可随时开关），可在顶部切换。
 
 不能把项目改成固定视频，也不能为了场景演示破坏 23 步推演。
 
@@ -52,7 +53,7 @@ GitHub Actions 需要两个仓库 Secret：
 2. 打开页面 → 点封面“进入战役地图”。
 3. 检查 23 个步骤可切换、镜头/路线/侧栏/时间轴正常。
 4. 点右上“场景演示”，逐场检查 15 个场景，再退出回推演。
-5. 键盘：`空格` 播放/暂停、`←`/`→` 前后、`Esc` 退出场景。
+5. 键盘：`空格` 播放/暂停、`←`/`→` 前后、`M` 开关旁白、`Esc` 退出场景。
 6. 缩放/旋转地图，确认场景模式仍可交互。
 
 ## 3. 技术栈与关键约束
@@ -84,7 +85,7 @@ src/cesium/
   marker-icons.js          SVG 图标 → canvas 纹理
   tianditu.js              天地图（现代卫星影像默认开启，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
-public/assets/             底图、地形、图标等
+public/assets/             底图、地形、图标、旁白音频（audio/）等
 public/terrain/            Cesium 地形/瓦片资源
 public/vendor/Cesium/      1.130.1 运行库
 FILE/                      用户提供的 15 镜脚本/配音/素材说明；不是运行时依赖
@@ -154,6 +155,7 @@ README.md                  详细功能与视觉说明
 - 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
 - `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
+- `scenes.json` 顶层 `narration`：`src`、`title`、`source`、`duration`、`enabledByDefault`、`volume`；当前旁白为 `assets/audio/narration-3m34s.mp3`（源 `FILE/配音_3分34秒.mp3`，214.07s）。15 场 `duration` 之和 214s，与音频逐镜对齐；详见 `NARRATION.md`。
 
 ### 5.4 历史数据
 
@@ -170,7 +172,7 @@ README.md                  详细功能与视觉说明
 
 - 基础：`ready/entered/loadingMap/mapReady/loadProgress/loadPhase/selected/panelOpen/tilted/motion`
 - 阶段步骤：`activeIndex/stepIndex/stepPlaying/stepElapsed/stepDuration/stepSpeed`
-- 场景：`scenes/sceneMode/sceneFading/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`
+- 场景：`scenes/sceneMode/sceneFading/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`、`narrationEnabled/narrationPlaying/narrationAvailable/narrationBlocked`
 - 加载数据：`operationStages/sources/balance/features/...`
 
 关键流程：
@@ -180,7 +182,8 @@ README.md                  详细功能与视觉说明
 - `goStep(index, animated, options)`：按 `dates/categories` 重建路线、节点、相机。
 - `loadScene(index, animated, options)`：**无黑屏转场**；先启动 2.8s 相机飞行，约 650ms 后 `applyScene(..., { skipCamera: true })` 换内容。
 - `enterSceneMode/exitSceneMode/nextScene/prevScene/seekScene/toggleScenePlay/cycleSceneSpeed`
-- `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场。
+- `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场；旁白开启时按 `sceneStartMs + sceneElapsed` 对齐音频，偏差超过约 0.35s 自动校准，并同步 `playbackRate`。
+- 旁白流程：`setupNarration` 在 `doInit` 创建 `Audio`；`loadScene` 暂停、`applyScene` 从当前场景起点开始；`toggleScenePlay`、`cycleSceneSpeed`、`exitSceneMode`、`back`、`visibilitychange` 都会暂停/恢复/同步；`toggleNarration` 支持按钮与 `M` 键。自动播放被拦截时置 `narrationBlocked=true`、关闭旁白，用户点“开旁白”后在手势内重试。
 - 进入场景时保存 `sceneReturn`，退出恢复原来的阶段/步骤。
 
 ### 6.2 场景模式 UI
@@ -189,7 +192,7 @@ README.md                  详细功能与视觉说明
 - `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；没有黑屏遮罩，转场由相机飞行完成。加载遮罩显示 `loadPhase`、进度条和百分比。
 - `CoverView.vue`：封面标题/按钮/右下角“AGRS四渡赤水专题”；核心就绪前按钮禁用并显示百分比，封面进度条显示阶段；地图影像未就绪时提示可先进入。
 - `SceneIntro.vue`：场景标题/副标题/说明/数据条。
-- `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、退出；键盘控制。
+- `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、旁白开关、退出；支持空格、左右方向键、`M` 开关旁白、Esc。
 - `AppHeader.vue`：模式切换、返回封面、全屏。
 
 ### 6.3 `BattleScene`
@@ -259,13 +262,14 @@ npm run build
 
 ## 9. 已知边界
 
-- 没有配音、SRT、素材卡片、录屏/4:04 成片导出；这些属于 FILE 的后期交付流程，不在交互系统内。
+- 场景旁白已接入 FILE 定版 3 分 34 秒录音，可随时开关；尚未做 SRT 字幕文件、素材卡片、录屏/4:04 成片导出，这些属于 FILE 的后期交付流程，不在交互系统内。
 - S14 总览已铺入 54 条红军路线（行动+进攻），未包含国民党军路线；不是全部交战路线全集。
 - 所有红军行动/进攻路线都会逐段生长；国民党军、防御阵地等其余路线随相机切换统一更新，以保证性能。
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 默认底图是现代卫星影像（天地图），不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
+- 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
 - Gitee 远程仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>（`origin`）。
@@ -291,8 +295,9 @@ npm run build
 2. `README.md`：功能、视觉、数据、场景模式
 3. `PROJECT_STATUS.md`：当前完成项、已知边界、下一阶段计划
 4. `HANDOFF.md`：会话压缩/换设备时的当前状态交接
-5. `src/stores/battle-map.js`：状态与交互主流程
-6. `src/cesium/battle-scene.js`：地图表现核心
-7. `public/data/operations.json` + `public/data/scenes.json`：内容数据
-8. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
-9. `src/cesium/viewer.js`：底图与相机
+5. `NARRATION.md`：场景旁白、台词与时间码对齐
+6. `src/stores/battle-map.js`：状态与交互主流程
+7. `src/cesium/battle-scene.js`：地图表现核心
+8. `public/data/operations.json` + `public/data/scenes.json`：内容数据
+9. `src/components/ScenePlayer.vue` / `SceneIntro.vue` / `MapStage.vue`：场景 UI
+10. `src/cesium/viewer.js`：底图与相机
