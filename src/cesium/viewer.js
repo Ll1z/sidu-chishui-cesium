@@ -136,7 +136,12 @@ export async function createViewer(
 export function frameStep(viewer, step, tilted, animate = true, duration = 0.9) {
   const options = step?.camera;
   if (!options) return false;
-  const target = C.Cartesian3.fromDegrees(options.lon, options.lat);
+  // 普通步骤/场景目标在地表（0m）；S07 沙盘舞台可显式指定沙盘高度。
+  const target = C.Cartesian3.fromDegrees(
+    options.lon,
+    options.lat,
+    options.height ?? 0,
+  );
   const bounds = new C.BoundingSphere(target, 1);
   const pitch = tilted ? (options.pitch ?? -52) : -89.9;
   const heading = options.heading ?? 0;

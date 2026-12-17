@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-15
+> 更新时间：2026-12-17（S07 POC 提交）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -20,7 +20,8 @@
   - S05/S10 浮桥桥体徽记、S10 盐船船体线。
 - 自动部署：Gitee → GitHub Actions → Netlify 已实跑成功；Gitee push 后 cron 约 5–10 分钟自动上线，或手动 `workflow_dispatch`。
 - 场景旁白：已接入 FILE 定版 3:34 录音（`public/assets/audio/narration-3m34s.mp3`），默认开启；底部“旁白”按钮或 `M` 键随时开关；随播放/暂停、切场、倍速、页面可见性同步；切换场景暂停约 0.65s。详见 `NARRATION.md`。
-- 最新验证：15 场景、23 步、公网页面均无控制台错误；S03 全部 6 条红军路线预览、S14 54 条总览均正常。
+- **S07 POC（2026-12-17）**：新增 `src/cesium/s07-stage.js`，在二郎滩上空搭程序化微缩沙盘（木台、地形、河面、浮桥/木船/桥板、码头、村落、松林、红旗、8 人队伍、背水箭头），5 段镜头 + 动作时间轴；进入 S07 隐藏普通图层/步骤节点/场景标注与旧河 layer，离开恢复。当前为低模示意，未写实化，仅 S07 使用；GLB 模型试验未接入，已清理。
+- 最新验证：15 场景、23 步回归均无控制台错误（2026-12-17，本机 Chrome/CDP）；S07→S08 交接与退出恢复已检查；S07 移动端 390×844 无溢出。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
 
@@ -28,6 +29,8 @@
 
 ### 马上可做（P1 剩余打磨）
 
+- S07 POC 已可看：先请用户确认“微缩沙盘”方向与镜头/动作节奏；若保留，再决定写实化 S07（贴图/模型/人物动作）还是推广到 S09/S06/S14。
+- S07 POC 目前所有道具是 Cesium 原生几何 + 程序化贴图，非写实模型；镜头/建筑/队伍均为示意，不应当作精确历史位置。
 - 场景标注与路线标签“逐字跟随”仍不完整：场景卡中的文字标签仍是场景切换时统一出现；路线箭头/步骤标签已延后。
 - S14 只铺红军路线，未铺国民党军路线；如需“全部交战路线”要另做图层。
 - 浮桥/盐船仍是 canvas 徽记，不是写实素材；S05/S10 不是逐桥点亮。
@@ -47,8 +50,9 @@
 |---|---|
 | 场景数据 | `public/data/scenes.json` |
 | 步骤数据 | `public/data/operations.json` |
-| 场景转场/状态 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `skipCamera`） |
-| 相机与缓动 | `src/cesium/viewer.js`（`frameStep`，`QUINTIC_IN_OUT`） |
+| 场景转场/状态 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `skipCamera` / `applySceneFov`） |
+| S07 微缩沙盘 POC | `src/cesium/s07-stage.js`（仅 S07；`show/hide/update`，`scenes.json` 的 `camera.height` + `effects` + `fov`） |
+| 相机与缓动 | `src/cesium/viewer.js`（`frameStep`，`QUINTIC_IN_OUT`，支持 `camera.height`） |
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js`（`addSceneSymbol` / `addSceneLine` / `setOverview` / `showPreview`） |
 | 场景图标纹理 | `src/cesium/marker-icons.js`（`sceneIcons()`） |
 | 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`BattleScene` 所在 store 的旁白函数；说明见 `NARRATION.md` |

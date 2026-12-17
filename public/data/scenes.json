@@ -440,77 +440,87 @@
       "camera": {
         "lon": 106.18,
         "lat": 28.15,
-        "range": 30000,
-        "pitch": -46,
-        "heading": 0
+        "range": 2600,
+        "pitch": -33,
+        "heading": -6,
+        "height": 1000
       },
       "exaggeration": 1.5,
       "caption": "二郎滩两岸山峰紧逼河岸，天然岩石码头很小。渡河之后背后就是赤水河，只能背水速决。",
       "data": [],
-      "labels": [
-        {
-          "text": "二郎滩",
-          "lon": 106.18,
-          "lat": 28.15,
-          "color": "#e0815f",
-          "size": 15
-        },
-        {
-          "text": "背水方向",
-          "lon": 106.205,
-          "lat": 28.155,
-          "color": "#f0b34f",
-          "size": 13
-        }
-      ],
+      "labels": [],
       "categories": [
         "红军行动方向",
         "国民党军行动方向"
       ],
       "effects": [
         {
-          "at": 6000,
+          "at": 2600,
           "camera": {
             "lon": 106.18,
-            "lat": 28.15,
-            "range": 19000,
-            "pitch": -67,
-            "heading": 0
+            "lat": 28.1498,
+            "range": 1150,
+            "pitch": -22,
+            "heading": 0,
+            "height": 1000
           },
-          "label": {
-            "text": "岩石码头",
-            "lon": 106.19,
-            "lat": 28.151,
-            "color": "#e8c887",
-            "size": 12,
-            "offsetX": 34,
-            "offsetY": -2
-          },
-          "duration": 2
+          "duration": 2.4
         },
         {
-          "at": 9000,
+          "at": 5200,
           "camera": {
-            "lon": 106.185,
-            "lat": 28.16,
-            "range": 33000,
-            "pitch": -48,
-            "heading": 20
+            "lon": 106.18,
+            "lat": 28.15005,
+            "range": 700,
+            "pitch": -21,
+            "heading": 6,
+            "height": 1000
           },
           "duration": 2.2
         },
         {
-          "at": 12000,
+          "at": 7800,
           "camera": {
             "lon": 106.18,
-            "lat": 28.16,
-            "range": 42000,
-            "pitch": -52,
-            "heading": 0
+            "lat": 28.1509,
+            "range": 820,
+            "pitch": -26,
+            "heading": 0,
+            "height": 1000
+          },
+          "duration": 2.4
+        },
+        {
+          "at": 10800,
+          "camera": {
+            "lon": 106.18,
+            "lat": 28.1502,
+            "range": 1150,
+            "pitch": -29,
+            "heading": 0,
+            "height": 1000
+          },
+          "duration": 2.4
+        },
+        {
+          "at": 13100,
+          "camera": {
+            "lon": 106.18,
+            "lat": 28.15,
+            "range": 1550,
+            "pitch": -32,
+            "heading": -4,
+            "height": 1000
           },
           "duration": 2.4
         }
-      ]
+      ],
+      "fov": 40,
+      "hideRoutes": true,
+      "hideMarkers": true,
+      "hideAssembly": true,
+      "hidePointLayers": true,
+      "detailBase": false
     },
     {
       "id": "S08",

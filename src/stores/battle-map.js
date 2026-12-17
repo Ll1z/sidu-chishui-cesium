@@ -3,6 +3,7 @@ import { loadCampaign } from "../cesium/data.js";
 import { loadTerrain } from "../cesium/terrain.js";
 import { createViewer, frameStage, frameStep } from "../cesium/viewer.js";
 import { BattleScene } from "../cesium/battle-scene.js";
+import { S07Stage } from "../cesium/s07-stage.js";
 import { loadArrowIcons } from "../cesium/route-animation.js";
 import { loadMarkerIcons } from "../cesium/marker-icons.js";
 import {
@@ -74,6 +75,12 @@ let loadFallbackTimer = null;
 let tileMaxRemaining = 0;
 let narrationAudio = null;
 let narrationVolume = 0.9;
+let s07Stage = null;
+
+function applySceneFov(scene) {
+  if (!state.viewer) return;
+  state.viewer.camera.frustum.fov = ((scene?.fov ?? 60) * Math.PI) / 180;
+}
 
 function sceneStartMs(index = state.sceneIndex) {
   let total = 0;
@@ -430,6 +437,7 @@ function wire(viewer, battle) {
     sceneLastTick = now;
     state.sceneElapsed += delta * 1000 * state.sceneSpeed;
     applyDueSceneEffects();
+    s07Stage?.update(state.sceneElapsed, activeScene.value);
     if (state.narrationEnabled && narrationAudio && !narrationAudio.paused) {
       const target = narrationTarget();
       if (Math.abs(narrationAudio.currentTime - target) > 0.35) {
@@ -560,6 +568,7 @@ async function doInit(container) {
   );
   state.viewer = viewer;
   state.battle = battle;
+  s07Stage = new S07Stage(viewer, battle);
   battle.tilted = state.tilted;
   state.stepIndex = 0;
   state.stepPlaying = false;
@@ -603,6 +612,7 @@ async function doInit(container) {
     state,
     basemap: basemapLayers,
     narration: () => narrationAudio,
+    stage: s07Stage,
   };
 }
 
@@ -783,6 +793,7 @@ function loadScene(index, animated = true, options = {}) {
   state.sceneElapsed = 0;
   state.sceneFading = true;
   stopNarration();
+  applySceneFov(scene);
   if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
 
   // 不盖黑幕：先让相机从当前机位飞向新场景，运动过程中再换内容。
@@ -847,6 +858,8 @@ function applyScene(index, animated = true, options = {}) {
       : null,
   );
   battle.setSceneOverlays(scene);
+  applySceneFov(scene);
+  s07Stage?.show(scene);
   sceneEffectIndex = 0;
   applyDueSceneEffects();
   if ("verticalExaggeration" in viewer.scene)
@@ -878,6 +891,8 @@ function exitSceneMode() {
   if (!state.battle || !state.viewer) return;
   cancelSceneTransition();
   stopNarration();
+  s07Stage?.hide();
+  applySceneFov(null);
   state.sceneMode = false;
   state.scenePlaying = false;
   sceneLastTick = 0;
@@ -970,6 +985,8 @@ function enter() {
   state.sceneMode = false;
   state.sceneFading = false;
   state.scenePlaying = false;
+  s07Stage?.hide();
+  applySceneFov(null);
   battle.animation.open = true;
   if ("verticalExaggeration" in viewer.scene)
     viewer.scene.verticalExaggeration = 1;
@@ -980,6 +997,8 @@ function enter() {
 function back() {
   cancelSceneTransition();
   stopNarration();
+  s07Stage?.hide();
+  applySceneFov(null);
   state.entered = false;
   state.panelOpen = false;
   state.stepPlaying = false;
@@ -1080,6 +1099,8 @@ function togglePanel() {
 
 function destroy() {
   stopNarration();
+  s07Stage?.dispose();
+  s07Stage = null;
   narrationAudio = null;
   state.narrationPlaying = false;
   state.narrationAvailable = false;

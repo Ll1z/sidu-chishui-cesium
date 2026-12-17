@@ -77,6 +77,7 @@ src/stores/battle-map.js   唯一 store：加载、阶段、步骤、场景、�
 src/cesium/
   viewer.js                 viewer 初始化、底图、相机 frameStep/frameStage
   battle-scene.js          战斗场景核心：路线/面/标记/场景覆盖层/行军线预览
+  s07-stage.js             S07 二郎滩微缩沙盘 POC（仅 S07；程序化几何+贴图+动作时间轴）
   route-animation.js       路线箭头动画
   data.js                  campaign 清单与数据加载
   loader.js / terrain.js   资源与地形
@@ -153,6 +154,8 @@ README.md                  详细功能与视觉说明
 - `lines`：`{ points, color, width, dash, label }`；`areas`：`{ lon, lat, radius, color, label }`。
 - 场景图标（渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
 - 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
+- 可选字段：`fov`（场景视场角，默认 60°）、`camera.height`（镜头目标高度，默认 0；S07 沙盘为 1000）、`hidePointLayers`（隐藏地名/渡口图层）。
+- S07 POC：`src/cesium/s07-stage.js` 在二郎滩上空搭微缩沙盘（木台/地形/河面/浮桥/木船/码头/村落/松林/红旗/行军队伍/背水箭头）。进入 S07 时 `hideRoutes/hideMarkers/hideAssembly/hidePointLayers` 为 true 且 stage 再隐藏全部普通图层/节点/场景标注/旧河；离开时由下一场的 `applyScene` 或 `exitSceneMode` 恢复。沙盘道具与镜头均为**示意**，不是精确历史建筑/坐标；当前为低模程序化贴图，尚无写实素材。
 - `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
 - `scenes.json` 顶层 `narration`：`src`、`title`、`source`、`duration`、`enabledByDefault`、`volume`；当前旁白为 `assets/audio/narration-3m34s.mp3`（源 `FILE/配音_3分34秒.mp3`，214.07s）。15 场 `duration` 之和 214s，与音频逐镜对齐；详见 `NARRATION.md`。
@@ -212,8 +215,7 @@ README.md                  详细功能与视觉说明
   - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
   - 生长期间隐藏路线箭头；步骤模式还会隐藏路线标签，结束后统一恢复。场景模式下普通标签本来就被 `setSceneMode` 隐藏，只保留场景标注。
   - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
-- S07/S09 用 `effects[].camera` 做场景内多镜头（S07：贴河 → 码头特写 → 抬镜；S09：关前 → 小尖山 → 遵义方向）。
-- 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
+- S07/S09 用 `effects[].camera` 做场景内多镜头；S07 POC 的沙盘由 `s07-stage.js` 在 `applyScene` 显示、`sceneTick` 随 `sceneElapsed` 更新、离开时隐藏；`frameStep` 支持 `camera.height`。不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
 ### 6.4 场景转场与镜头
 
@@ -269,6 +271,7 @@ npm run build
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 默认底图是现代卫星影像（天地图），不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
+- S07 POC 已接入（2026-12-17）：`src/cesium/s07-stage.js`，木台/地形/河面/浮桥/木船/码头/村落/松林/红旗/队伍/背水箭头 + 5 段镜头 + 动作时间轴；仅 S07，低模示意、未写实化；进入时隐藏普通图层/步骤节点/场景标注/旧河，离开自动恢复。GLB 模型实验未接入（当前环境模型渲染不可靠），测试资产已清理。
 - 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
@@ -282,10 +285,10 @@ npm run build
 - 远程：`origin https://gitee.com/li-longzhou/sidu-chishui-cesium.git`
 - 分支：`master`（跟踪 `origin/master`）
 - 最近提交：
+  - S07 二郎滩微缩沙盘 POC（当前 HEAD，`git log -1`）
+  - `5faecc4` 场景演示接入定版旁白并支持随时开关
+  - `67131a9` 增加加载进度反馈并更新封面署名
   - `2665c89` 平滑场景转场与行军线逐段生长
-  - `0f7a464` 场景时间轴特效与逐阶段总览
-  - `ac1f3b6` 精修场景镜头、图层与总览表现
-  - `45c6743` 新增可交互的 15 场景演示模式
 - 工作树：应保持干净；`FILE/` 已纳入仓库，不再作为未跟踪目录。
 - 推送前先 `git status`，确认不包含 `dist/`、`.tmp/`、`node_modules/`。
 
