@@ -124,7 +124,7 @@
 - 开源许可：**MIT License**，见根目录 [LICENSE](LICENSE)。
 - Gitee 仓库已推送：`master` 跟踪 `origin/master`。
 - GitHub 镜像：<https://github.com/Ll1z/sidu-chishui-cesium>（由 Actions 从 Gitee 同步）。
-- 在线演示：<https://sidu-chishui-cesium.netlify.app>（Netlify 正式站点名，`dist/` 约 40.9 MB）。
+- 在线演示：<https://sidu-chishui-cesium.netlify.app>（Netlify 正式站点名，`dist/` 约 63 MB；含 FABDEM 核心区高程与晕渲）。
 - 自动部署：`.github/workflows/sync-and-deploy.yml`，已实跑成功；`NETLIFY_AUTH_TOKEN`（Netlify 部署）和 `SYNC_TOKEN`（GitHub repo+workflow 权限，用于镜像推送）存于 GitHub Actions Secret。
 - 当前工作树干净。
 
@@ -161,6 +161,7 @@
   - 侧栏“现代卫星影像”开关可从关到开（`basemap.imagery` false → true，对应图层 show 切换），无控制台错误。
   - 15 场景逐场、23 步全量回归 0 控制台错误；S07 POC 沙盘仍正常显示，退出后恢复推演。
   - 修复 Node 25 Windows 下 `fs.cpSync` 构建崩溃：`vite.config.js` 改为显式递归复制，`npm run build` 通过；原始 FABDEM TIFF 仍不进入 dist。
+  - 部署验证：GitHub Actions run `24` 同步 Gitee 至 GitHub 镜像并部署成功；公网首页构建 `static/index-m41R_8Ig.js` 与本地构建一致；公网 `fabdem-core.bin`、`chishui-relief.webp`、`fabdem-core.webp` 均 HTTP 200，默认军事地形图、S07 POC 正常，无控制台错误。
 
 ---
 
@@ -170,7 +171,7 @@
 
 - 正式站点：<https://sidu-chishui-cesium.netlify.app>，Netlify 项目名 `sidu-chishui-cesium`，已认领。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions（每 5 分钟检查一次）→ `npm ci && npm run build` → Netlify CLI 部署；也支持 GitHub Actions 手动 `workflow_dispatch`。
-- 已验证：手动 dispatch 全流程成功，Gitee 新提交可同步到 GitHub 并重新构建、部署；最新产物 message 与 Gitee SHA 一致（`47231a2`）。
+- 已验证：手动 dispatch 全流程成功，Gitee 新提交可同步到 GitHub 并重新构建、部署；最新（2026-12-18，run `24`）已同步 `23631ff` + `425265a`，公网构建与本地一致。
 - 需要的 Secret：`NETLIFY_AUTH_TOKEN`、`SYNC_TOKEN`（GitHub 令牌，`repo` + `workflow` 权限；默认 `GITHUB_TOKEN` 不能更新 workflow）。
 - Netlify 不能直接连接 Gitee，所以采用 GitHub 镜像 + Actions；Gitee 仍是主仓库/内容源头。
 - 待做：自定义域名、缓存与压缩策略、首屏/底图耗时记录；移动端公网复测。
