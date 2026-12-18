@@ -27,11 +27,20 @@ jobs:
 
       - name: Sync master from Gitee
         id: sync
+        env:
+          # Gitee 仓库为私有/禁止匿名拉取时，用仓库 Secret 认证同步；不要打印凭据。
+          GITEE_USERNAME: ${{ secrets.GITEE_USERNAME }}
+          GITEE_PASSWORD: ${{ secrets.GITEE_PASSWORD }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add gitee https://gitee.com/li-longzhou/sidu-chishui-cesium.git
-          git fetch gitee master
+          if [ -n "$GITEE_PASSWORD" ]; then
+            AUTH="$(printf '%s:%s' "$GITEE_USERNAME" "$GITEE_PASSWORD" | base64 -w0)"
+            git -c http.extraHeader="Authorization: Basic $AUTH" fetch gitee master
+          else
+            git fetch gitee master
+          fi
           LOCAL_SHA="$(git rev-parse HEAD)"
           GITEE_SHA="$(git rev-parse gitee/master)"
           echo "github=$LOCAL_SHA"
