@@ -1,7 +1,7 @@
 # 项目现状与后续计划
 
-> 文档基线：`master`（S07 POC 微缩沙盘）
-> 更新时间：2026-12-17
+> 文档基线：`master`（FABDEM 核心区地形 + S07 POC 微缩沙盘）
+> 更新时间：2026-12-18
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
 > 项目记忆/agent 上手：见 [AGENTS.md](AGENTS.md)
@@ -13,6 +13,7 @@
 - **战役推演**：4 个阶段、23 个可自由浏览的步骤，是内容基本盘。
 - **场景演示**：15 个 FILE 镜头场景的可交互版本，具备场景镜头、高程夸张、说明卡、数据条、时间轴特效、平滑转场和行军线逐段生长。
 - **S07 POC**：二郎滩场景已试做“微缩实景沙盘”（程序化地形/河面/浮桥/船只/码头/村落/队伍 + 5 段镜头 + 动作时间轴），用于验证纪录片沙盘方向；其它场景维持原样。
+- **地形底图**：2026-12-18 接入 FABDEM 核心区高程与平滑军事地形图，默认底图改为本地军事地形图；现代卫星影像改为可选。
 - **历史表达**：路线按 GeoJSON 日期分步显示，关键地名/渡口坐标已校正；意图箭头、总览路线等明确标注为“示意/非实际路线”。
 - **工程状态**：`npm run build` 通过；浏览器回归过 15 场景和 23 步；移动端 390×844 场景布局可用。
 - **在线演示**：站点已改名为 `sidu-chishui-cesium`，用户已认领：<https://sidu-chishui-cesium.netlify.app>。
@@ -29,7 +30,9 @@
 - Vue 3.5 `<script setup>` + Vite 7 + 原生 CSS。
 - CesiumJS 1.130.1 以 vendored 方式放入 `public/vendor/Cesium`，不依赖 npm 包。
 - 单模块 `shallowReactive` store：`src/stores/battle-map.js`，没有 Pinia/Router。
-- 底图默认叠加现代卫星影像（天地图 `img`）；现代行政注记与省级界线为可选参考层，默认关闭；关闭卫星后回退本地历史地貌底图。
+- 底图默认显示本地**军事地形图**：区域历史底图 + 战役地形图 + `chishui-relief.webp` + FABDEM 核心区 `fabdem-core.webp`；天地图现代卫星影像（`img`）、现代行政注记与省级界线均默认关闭，可在侧栏按需开启。
+- FABDEM 核心区（约 105.85–106.97°E、27.50–28.50°N）使用 gzip 差分 Int16 高程 `fabdem-core.bin`，浏览器解码需 `DecompressionStream`；外围沿用原区域/战役地形。离线重建脚本为 `scripts/build_fabdem.py`，仓库只保留产物；FABDEM 数据许可独立于代码，发布/商用前需核对源许可。
+- 构建兼容：`vite.config.js` 显式递归复制 `public/` 并跳过原始 `_FABDEM_*.tif(f)`（规避 Node 25 Windows 下 `fs.cpSync` 原生崩溃）。
 - 路线端点吸附到校正后的城镇/渡口，Chaikin 平滑，深色描边 + 宽幅光晕 + 法线箭头。
 - 面状集结地域使用斜线/交叉线填充，防御线使用虚线核心 + 防御带。
 - 地名标签去重、路线单位标签去重、标记节点不再重复地名。
@@ -153,6 +156,11 @@
   - 进入场景时相机高度从 92k 连续飞到 427k；切下一场时相机从 429k 连续飞到 214k（无瞬移/黑屏）。
   - `.cesium-viewer-bottom`、`.cesium-widget-credits` 计算样式为 `display:none`；`.map-credit` 已从页面移除。
 - 史实边界：本轮只增加示意性符号、提示标签与镜头运动，没有改动任何路线日期、部队番号、战果或关键点坐标；新增说明已写入本文档与 README。
+- 2026-12-18 FABDEM 更新验证：
+  - 同步 Gitee `23631ff`；`terrain/fabdem-core.bin`（gzip 差分）、`assets/chishui-relief.webp`、`assets/fabdem-core.webp` 均 HTTP 200，新底图正常渲染；默认底图为本地军事地形图，天地图卫星/注记/界线默认隐藏。
+  - 侧栏“现代卫星影像”开关可从关到开（`basemap.imagery` false → true，对应图层 show 切换），无控制台错误。
+  - 15 场景逐场、23 步全量回归 0 控制台错误；S07 POC 沙盘仍正常显示，退出后恢复推演。
+  - 修复 Node 25 Windows 下 `fs.cpSync` 构建崩溃：`vite.config.js` 改为显式递归复制，`npm run build` 通过；原始 FABDEM TIFF 仍不进入 dist。
 
 ---
 

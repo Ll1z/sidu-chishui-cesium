@@ -64,7 +64,7 @@ GitHub Actions 需要两个仓库 Secret：
 - 单模块级 `shallowReactive` store：`src/stores/battle-map.js`。
 - Cesium 对象不放进深层响应式；大数组/实体用普通对象和 `WeakMap`。
 - 数据都是 UTF-8 中文 JSON/GeoJSON；Windows 终端显示乱码不代表文件损坏，编辑时保持 UTF-8。
-- 底图默认叠加天地图现代卫星影像（`img_w`）；行政注记 `cva_w` 与省界 `ibo_w` 默认关闭。关闭卫星后回退本地历史地貌栅格；现代影像是参考底图，不是 1935 年历史影像。
+- 底图默认显示本地**军事地形图**（区域历史底图 + 战役地形图 + `chishui-relief.webp` + 核心区 `fabdem-core.webp`）；天地图现代卫星影像（`img_w`，可选开启）、行政注记 `cva_w` 与省界 `ibo_w` 默认关闭。现代影像是参考底图，不是 1935 年历史影像。
 
 ## 4. 目录速查
 
@@ -84,11 +84,12 @@ src/cesium/
   layers.js                图层定义、类别、路线样式
   area-patterns.js         集结地域斜线/交叉线材质
   marker-icons.js          SVG 图标 → canvas 纹理
-  tianditu.js              天地图（现代卫星影像默认开启，注记/界线可选）
+  tianditu.js              天地图（现代卫星影像默认关闭，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
-public/assets/             底图、地形、图标、旁白音频（audio/）等
-public/terrain/            Cesium 地形/瓦片资源
+public/assets/             底图、地形晕渲（chishui-relief/fabdem-core）、图标、旁白音频（audio/）等
+public/terrain/            Cesium 地形/瓦片资源；fabdem-core.bin 为 gzip 差分 Int16 核心区高程
 public/vendor/Cesium/      1.130.1 运行库
+scripts/build_fabdem.py    本地重建 FABDEM 核心区高程与晕渲（需要原始 TIFF，仓库只保留产物）
 FILE/                      用户提供的 15 镜脚本/配音/素材说明；不是运行时依赖
 README.md                  详细功能与视觉说明
 ```
@@ -103,7 +104,7 @@ README.md                  详细功能与视觉说明
 
 - `stages[]`：4 个阶段（一渡/二渡/三渡/四渡），指向 `stage-1..4.geojson`。
 - `raster[]`：区域底图、战役地形图及其经纬度范围。
-- `tianditu`：天地图配置（现代卫星影像默认开启，注记/界线默认关闭）。
+- `tianditu`：天地图配置（现代卫星影像/注记/界线默认关闭，按需开启）。
 - `operations`：`operations.json`。
 - `scenes`：`scenes.json`。
 - `shared`：`places.geojson`。
@@ -270,7 +271,7 @@ npm run build
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
-- 默认底图是现代卫星影像（天地图），不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
+- 默认底图是本地**军事地形图**：核心区使用 FABDEM V1-2 生成的高程/晕渲（`public/terrain/fabdem-core.bin` gzip 差分 Int16、`public/assets/fabdem-core.webp`、`public/assets/chishui-relief.webp`），外围沿用原区域/战役地形图；现代卫星影像为可选参考层（天地图，默认关闭）。FABDEM 数据许可独立于代码，发布/商用前核对源许可；浏览器需支持 `DecompressionStream`，服务器按普通二进制提供 `.bin`（不要设置 `Content-Encoding: gzip`）。地形/晕渲只作现代地貌示意，不是 1935 年历史影像。
 - S07 POC 已接入（2026-12-17）：`src/cesium/s07-stage.js`，木台/地形/河面/浮桥/木船/码头/村落/松林/红旗/队伍/背水箭头 + 5 段镜头 + 动作时间轴；仅 S07，低模示意、未写实化；进入时隐藏普通图层/步骤节点/场景标注/旧河，离开自动恢复。GLB 模型实验未接入（当前环境模型渲染不可靠），测试资产已清理。
 - 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
@@ -285,7 +286,9 @@ npm run build
 - 远程：`origin https://gitee.com/li-longzhou/sidu-chishui-cesium.git`
 - 分支：`master`（跟踪 `origin/master`）
 - 最近提交：
-  - S07 二郎滩微缩沙盘 POC（当前 HEAD，`git log -1`）
+  - 当前 HEAD：FABDEM 核心区地形接入 + Node 25 构建兼容修复（`git log -1`）
+  - `23631ff` 接入 FABDEM 核心区高程与平滑军事地形图
+  - `7d3a82d` S07 二郎滩微缩沙盘 POC
   - `5faecc4` 场景演示接入定版旁白并支持随时开关
   - `67131a9` 增加加载进度反馈并更新封面署名
   - `2665c89` 平滑场景转场与行军线逐段生长

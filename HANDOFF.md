@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-17（S07 POC 提交）
+> 更新时间：2026-12-18（同步 FABDEM 核心区地形更新）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -11,7 +11,7 @@
 - 双模式：23 步战役推演 + 15 场景演示，均可用。
 - 场景转场：无黑屏，相机 2.8s 飞行 + 约 650ms 后换内容；场景内镜头 2.0–2.8s、`QUINTIC_IN_OUT` 缓动。
 - 水印：Cesium 水印条、右下角版权行已从界面移除；署名和第三方许可保留在 `README.md`“许可与来源”。
-- 底图：默认叠加天地图**现代卫星影像**（`img`）；现代注记 `cva` 与省界 `ibo` 默认关闭；关闭卫星后回退本地历史地貌底图。现代影像是参考底图，不是 1935 年历史影像。
+- 底图：默认显示本地**军事地形图**（区域/战役地形 + `chishui-relief.webp` + FABDEM 核心区 `fabdem-core.webp`）；天地图现代卫星影像（`img`）、现代注记 `cva` 与省界 `ibo` 均默认关闭，可在侧栏按需开启。FABDEM 核心区高程为 gzip 差分 Int16（`public/terrain/fabdem-core.bin`），由 `scripts/build_fabdem.py` 离线生成；现代地形只作地貌示意，不是 1935 年历史影像。
 - P1 场景增强已完成第一批并继续收尾：
   - 渡口脉冲环、黄色隘口三角、浮桥桥体徽记、盐船/昼徽记、S14 路线编号；
   - S07 三镜头、S09 三镜头（含遵义方向）；
@@ -21,7 +21,9 @@
 - 自动部署：Gitee → GitHub Actions → Netlify 已实跑成功；Gitee push 后 cron 约 5–10 分钟自动上线，或手动 `workflow_dispatch`。
 - 场景旁白：已接入 FILE 定版 3:34 录音（`public/assets/audio/narration-3m34s.mp3`），默认开启；底部“旁白”按钮或 `M` 键随时开关；随播放/暂停、切场、倍速、页面可见性同步；切换场景暂停约 0.65s。详见 `NARRATION.md`。
 - **S07 POC（2026-12-17）**：新增 `src/cesium/s07-stage.js`，在二郎滩上空搭程序化微缩沙盘（木台、地形、河面、浮桥/木船/桥板、码头、村落、松林、红旗、8 人队伍、背水箭头），5 段镜头 + 动作时间轴；进入 S07 隐藏普通图层/步骤节点/场景标注与旧河 layer，离开恢复。当前为低模示意，未写实化，仅 S07 使用；GLB 模型试验未接入，已清理。
-- 最新验证：15 场景、23 步回归均无控制台错误（2026-12-17，本机 Chrome/CDP）；S07→S08 交接与退出恢复已检查；S07 移动端 390×844 无溢出。
+- **FABDEM 核心区地形（2026-12-18，`23631ff`）**：新增 FABDEM 核心区高程与两张晕渲/等高线贴图，默认底图改为本地军事地形图；卫星影像默认关闭。浏览需支持 `DecompressionStream`；构建脚本使用 `vite.config.js` 的运行时资源复制插件。
+- **构建兼容修复（2026-12-18）**：Node 25（本机 v25.2.1）下 `fs.cpSync` 复制 `public` 会原生崩溃；`vite.config.js` 改为显式递归复制（仍跳过 `_FABDEM_*.tif(f)`），`npm run build` 恢复正常。
+- 最新验证：15 场景、23 步回归均无控制台错误（2026-12-18，本机 Chrome/CDP，FABDEM 与卫星开关均已实跑）；S07→S08 交接与退出恢复已检查；S07 移动端 390×844 无溢出。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
 
@@ -34,6 +36,7 @@
 - 场景标注与路线标签“逐字跟随”仍不完整：场景卡中的文字标签仍是场景切换时统一出现；路线箭头/步骤标签已延后。
 - S14 只铺红军路线，未铺国民党军路线；如需“全部交战路线”要另做图层。
 - 浮桥/盐船仍是 canvas 徽记，不是写实素材；S05/S10 不是逐桥点亮。
+- FABDEM 地形只覆盖约 105.85–106.97°E、27.50–28.50°N 核心区；外围仍是原区域/战役地形。FABDEM 源许可独立于代码，发布/商用前需核对；当前未新增移动端 FABDEM 专项性能/内存测试。
 - 加载体验：首屏先显示启动页；封面显示“正在加载 x%”与阶段进度条，核心就绪后按钮变为“进入专题”；地图影像未就绪时封面和地图遮罩继续显示进度。封面右下角为“AGRS四渡赤水专题”。
 - 首屏地图未加载完时仍会显示“地图影像加载中”遮罩（带进度条）；地图就绪后场景切换无黑屏。
 - 旁白目前只有开关，没有独立音量条；采用 FILE 定版 3:34 录音，没有重写台词；尚未做 SRT 字幕、素材卡、4:04 成片。
@@ -53,6 +56,8 @@
 | 场景转场/状态 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `skipCamera` / `applySceneFov`） |
 | S07 微缩沙盘 POC | `src/cesium/s07-stage.js`（仅 S07；`show/hide/update`，`scenes.json` 的 `camera.height` + `effects` + `fov`） |
 | 相机与缓动 | `src/cesium/viewer.js`（`frameStep`，`QUINTIC_IN_OUT`，支持 `camera.height`） |
+| 地形与 FABDEM | `src/cesium/terrain.js`（gzip-delta 解码、`fabdem-core`、晕渲范围）；`scripts/build_fabdem.py`；`public/terrain/catalog.json`、`public/data/campaign.json` |
+| 构建资源复制 | `vite.config.js`（`copy-runtime-assets`，显式递归复制并跳过原始 FABDEM TIFF） |
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js`（`addSceneSymbol` / `addSceneLine` / `setOverview` / `showPreview`） |
 | 场景图标纹理 | `src/cesium/marker-icons.js`（`sceneIcons()`） |
 | 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`BattleScene` 所在 store 的旁白函数；说明见 `NARRATION.md` |
