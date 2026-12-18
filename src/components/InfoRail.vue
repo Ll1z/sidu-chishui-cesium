@@ -184,7 +184,7 @@ const forceWidth = (value) => {
     <section class="legend">
       <h3>地图图层</h3>
       <p class="basemap-note">
-        默认叠加现代卫星影像；可关闭回退历史地貌底图。现代注记与省界为可选参考层。
+        默认显示军事地形图。核心区等高距 200 米，蓝线为赤水河。开启现代卫星影像可对照现状。
       </p>
       <div id="legend">
         <label

@@ -9,7 +9,7 @@ const props = defineProps({
   mapReady: { type: Boolean, default: false },
 });
 
-defineEmits(["enter"]);
+defineEmits(["enter", "watch"]);
 
 const percent = computed(() =>
   Math.max(0, Math.min(100, Math.round(props.progress))),
@@ -24,9 +24,13 @@ const coverStyle = {
 <template>
   <div id="cover" class="cover" :style="coverStyle">
     <div class="cover-inner">
-      <p class="cover-date">1935 年 1 月 — 3 月</p>
+      <p class="cover-date">中央红军长征　／　一九三五年</p>
       <h1>四渡赤水</h1>
-      <p class="cover-sub">三维战役地图</p>
+      <p class="cover-sub">川黔滇交界 · 三维战役纪实</p>
+      <div class="entry-actions">
+      <button id="watch" :disabled="!ready" @click="$emit('watch')">
+        ▶　观看演示 <small>03:34</small>
+      </button>
       <button
         id="enter"
         :disabled="!ready"
@@ -34,10 +38,11 @@ const coverStyle = {
         @click="$emit('enter')"
       >
         <template v-if="ready">
-          进入专题 <span aria-hidden="true">→</span>
+          自由推演 <span aria-hidden="true">→</span>
         </template>
         <template v-else>正在加载 {{ percent }}%</template>
       </button>
+      </div>
       <div
         v-if="!ready || !mapReady"
         class="cover-loading"
@@ -59,10 +64,10 @@ const coverStyle = {
           <i :style="{ width: percent + '%' }"></i>
         </div>
         <p v-if="!ready">
-          正在准备三维地图、地形与影像，请稍候；加载完成后即可进入专题。
+          正在准备三维地图、地形与影像，请稍候；加载完成后即可自由推演。
         </p>
         <p v-else>
-          地图影像仍在加载，可先进入专题，影像会在后台继续补齐。
+          地图影像仍在加载，可先自由推演，影像会在后台继续补齐。
         </p>
       </div>
     </div>

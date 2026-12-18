@@ -1,3 +1,5 @@
+import { S07Stage } from "../cesium/river-table.js";
+import { directShot } from "../cesium/director.js";
 import { computed, shallowReactive } from "vue";
 import { loadCampaign } from "../cesium/data.js";
 import { loadTerrain } from "../cesium/terrain.js";
@@ -46,7 +48,7 @@ const state = shallowReactive({
   stepSpeed: 1,
   scenes: [],
   sceneMode: false,
-  sceneFading: false,
+  manualCamera: false,
   sceneIndex: 0,
   scenePlaying: false,
   sceneElapsed: 0,
@@ -68,8 +70,7 @@ let stepLastTick = 0;
 let sceneLastTick = 0;
 let sceneEffectIndex = 0;
 let sceneReturn = null;
-let sceneTransitionTimer = null;
-let sceneTransitionToken = 0;
+let lastPoseTime = -1;
 let loadFallbackTimer = null;
 let tileMaxRemaining = 0;
 let narrationAudio = null;
@@ -153,7 +154,6 @@ function playNarrationIfPlaying() {
   if (
     !state.sceneMode ||
     !state.scenePlaying ||
-    state.sceneFading ||
     state.loadingMap
   ) {
     stopNarration();
@@ -368,13 +368,21 @@ function wire(viewer, battle) {
   viewer.screenSpaceEventHandler.setInputAction(
     ({ position }) => {
       const picked = viewer.scene.pick(position);
-      selectFeature(battle.featureForEntity.get(picked?.id) ?? null);
+      selectFeature(battle.featureForEntity.get(picked?.id) ?? battle.march?.pick(position) ?? null);
     },
     window.Cesium.ScreenSpaceEventType.LEFT_CLICK,
   );
 
+  const takeControl = () => {
+    if (state.sceneMode) state.manualCamera = true;
+  };
+  for (const event of ["pointerdown", "wheel"]) {
+    viewer.canvas.addEventListener(event, takeControl, { passive: true });
+    cleanups.push(() => viewer.canvas.removeEventListener(event, takeControl));
+  }
   const tick = () => {
-    battle.revealPaused = state.loadingMap || state.sceneFading;
+    battle.revealPaused = state.loadingMap || document.hidden || (state.sceneMode && !state.scenePlaying);
+    battle.animation.paused = battle.revealPaused;
     if (
       battle.animation.open &&
       battle.animation.moving &&
@@ -416,8 +424,7 @@ function wire(viewer, battle) {
     if (
       !state.sceneMode ||
       !state.scenePlaying ||
-      state.sceneFading ||
-      document.hidden ||
+        document.hidden ||
       state.loadingMap ||
       !activeScene.value
     ) {
@@ -430,6 +437,10 @@ function wire(viewer, battle) {
     sceneLastTick = now;
     state.sceneElapsed += delta * 1000 * state.sceneSpeed;
     applyDueSceneEffects();
+    if (!state.manualCamera && state.sceneElapsed !== lastPoseTime) {
+      directShot(viewer, battle, activeScene.value, state.sceneElapsed);
+      lastPoseTime = state.sceneElapsed;
+    }
     if (state.narrationEnabled && narrationAudio && !narrationAudio.paused) {
       const target = narrationTarget();
       if (Math.abs(narrationAudio.currentTime - target) > 0.35) {
@@ -444,8 +455,9 @@ function wire(viewer, battle) {
     }
     if (state.sceneElapsed >= activeScene.value.duration) {
       if (state.sceneIndex < state.scenes.length - 1) {
-        loadScene(state.sceneIndex + 1, true, { keepPlaying: true });
+        loadScene(state.sceneIndex + 1, true, { keepPlaying: true, continuous: true });
       } else {
+        stopNarration();
         state.sceneElapsed = activeScene.value.duration;
         state.scenePlaying = false;
         sceneLastTick = 0;
@@ -517,7 +529,6 @@ async function doInit(container) {
   state.scenes = campaign.scenes?.scenes ?? [];
   setupNarration(campaign.scenes?.narration ?? null);
   state.sceneMode = false;
-  state.sceneFading = false;
   state.sceneIndex = 0;
   state.scenePlaying = false;
   state.sceneElapsed = 0;
@@ -569,10 +580,10 @@ async function doInit(container) {
       basemapLayers.labels ||
       basemapLayers.boundaries,
   );
-  // 默认叠加现代卫星影像；行政注记与界线仍为可选现代参考层。
+  // 默认使用本地军事地形图，现代图层按需开启。
   // 离线或天地图不可用时，下层本地历史地貌底图自动兜底显示。
   const defaultBasemap = {
-    imagery: Boolean(basemapLayers.imagery),
+    imagery: false,
     labels: false,
     boundaries: false,
   };
@@ -665,6 +676,12 @@ function loadStage(index, animated = true, options = {}) {
 /**
  * 进入某一推演步骤：过滤路线、更新战役节点、按史实步骤的相机参数定位。
  */
+function operationFrame(step) {
+  const area = step?.battleArea;
+  if (!area?.radius) return step;
+  return { ...step, targetHeight: state.battle.elevation(area.lon, area.lat) };
+}
+
 function goStep(index, animated = true, options = {}) {
   const battle = state.battle;
   const viewer = state.viewer;
@@ -691,7 +708,7 @@ function goStep(index, animated = true, options = {}) {
   battle.setStep(activeDates, categories);
   battle.setStepMarkers(resolveMarkers(step.markers), step);
   if (!options.skipCamera) {
-    if (!frameStep(viewer, step, state.tilted, animated))
+    if (!frameStep(viewer, operationFrame(step), state.tilted, animated))
       frameStage(viewer, battle.features, state.tilted, animated);
   }
   selectFeature(null);
@@ -719,6 +736,7 @@ function applyDueSceneEffects() {
   const scene = activeScene.value;
   const battle = state.battle;
   if (!scene || !battle) return;
+  battle.table?.update(state.sceneElapsed, scene);
   const effects = scene.effects || [];
   while (
     sceneEffectIndex < effects.length &&
@@ -726,15 +744,6 @@ function applyDueSceneEffects() {
   ) {
     const effect = effects[sceneEffectIndex];
     sceneEffectIndex += 1;
-    if (effect.camera) {
-      frameStep(
-        state.viewer,
-        { camera: effect.camera },
-        true,
-        true,
-        effect.duration ?? 2.2,
-      );
-    }
     if (effect.setLabel) {
       battle.updateSceneLabel(effect.setLabel.id, effect.setLabel);
     }
@@ -750,7 +759,8 @@ function applyDueSceneEffects() {
     if (effect.label) {
       battle.addSceneLabel(effect.label);
     }
-    if (effect.line) {
+    // Long schematic bridge spans are not georeferenced river crossings.
+    if (effect.line && effect.line.icon !== "bridge") {
       battle.addSceneLine(effect.line);
     }
     if (effect.area) {
@@ -763,48 +773,26 @@ function applyDueSceneEffects() {
  * 场景演示：按 FILE 的 15 个镜头播放。
  * 与步骤推演共用同一张地图，但关闭步骤 UI，使用场景镜头、场景标注和可选高程夸张。
  */
-function cancelSceneTransition() {
-  sceneTransitionToken += 1;
-  if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
-  sceneTransitionTimer = null;
-  state.sceneFading = false;
-}
-
 function loadScene(index, animated = true, options = {}) {
-  if (!state.ready || !state.scenes.length) return;
+  if (!state.ready || !state.scenes.length || !state.viewer) return;
   const next = Math.max(0, Math.min(index, state.scenes.length - 1));
-  const scene = state.scenes[next];
-  const viewer = state.viewer;
-  if (!scene || !viewer) return;
-  sceneTransitionToken += 1;
-  const token = sceneTransitionToken;
-  state.sceneMode = true;
-  state.sceneIndex = next;
-  state.sceneElapsed = 0;
-  state.sceneFading = true;
-  stopNarration();
-  if (sceneTransitionTimer) clearTimeout(sceneTransitionTimer);
-
-  // 不盖黑幕：先让相机从当前机位飞向新场景，运动过程中再换内容。
-  // 这样旧画面持续可见，镜头连续；内容在相机已经移动约 0.65s 后切换。
-  frameStep(viewer, scene, true, animated, 2.8);
-
-  sceneTransitionTimer = setTimeout(() => {
-    if (token !== sceneTransitionToken) return;
-    sceneTransitionTimer = null;
-    applyScene(next, animated, { ...options, skipCamera: true });
-    state.sceneFading = false;
-  }, 650);
+  state.viewer.camera.cancelFlight();
+  state.manualCamera = false;
+  lastPoseTime = -1;
+  if (!options.continuous) stopNarration();
+  applyScene(next, options);
 }
 
-function applyScene(index, animated = true, options = {}) {
+function applyScene(index, options) {
   const battle = state.battle;
   const viewer = state.viewer;
   if (!battle || !viewer || !state.scenes.length) return;
   const scene = state.scenes[index];
+  if ("verticalExaggeration" in viewer.scene)
+    viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
   if (scene.stage !== state.activeIndex || !battle.features.length)
     loadStage(scene.stage, false, { skipCamera: true });
-  else goStep(scene.step, false, { skipCamera: true });
+  if (state.stepIndex !== scene.step) goStep(scene.step, false, { skipCamera: true });
   state.sceneMode = true;
   state.sceneIndex = index;
   state.sceneElapsed = 0;
@@ -847,17 +835,15 @@ function applyScene(index, animated = true, options = {}) {
       : null,
   );
   battle.setSceneOverlays(scene);
+  if (scene.id === "S07") {
+    battle.table ??= new S07Stage(viewer, battle);
+    battle.table.show(scene);
+  } else battle.table?.hide();
   sceneEffectIndex = 0;
   applyDueSceneEffects();
-  if ("verticalExaggeration" in viewer.scene)
-    viewer.scene.verticalExaggeration = scene.exaggeration ?? 1;
-  if (!options.skipCamera) {
-    if (!frameStep(viewer, scene, true, animated, 2.8))
-      frameStage(viewer, battle.features, true, animated);
-  }
+  directShot(viewer, battle, scene, 0);
   selectFeature(null);
-  viewer.scene.requestRender();
-  startNarrationAtScene();
+  if (!options.continuous || narrationAudio?.paused) startNarrationAtScene();
 }
 
 function enterSceneMode(index = 0) {
@@ -876,11 +862,12 @@ function enterSceneMode(index = 0) {
 
 function exitSceneMode() {
   if (!state.battle || !state.viewer) return;
-  cancelSceneTransition();
+  state.manualCamera = false;
   stopNarration();
   state.sceneMode = false;
   state.scenePlaying = false;
   sceneLastTick = 0;
+  state.battle.table?.hide();
   state.battle.setSceneMode(false);
   state.battle.setSceneLayerMask([]);
   if (detailLayer) detailLayer.show = true;
@@ -968,7 +955,6 @@ function enter() {
   state.entered = true;
   state.stepPlaying = false;
   state.sceneMode = false;
-  state.sceneFading = false;
   state.scenePlaying = false;
   battle.animation.open = true;
   if ("verticalExaggeration" in viewer.scene)
@@ -978,7 +964,7 @@ function enter() {
 }
 
 function back() {
-  cancelSceneTransition();
+  state.manualCamera = false;
   stopNarration();
   state.entered = false;
   state.panelOpen = false;
@@ -988,6 +974,7 @@ function back() {
   sceneLastTick = 0;
   stepLastTick = 0;
   if (!state.battle) return;
+  state.battle.table?.hide();
   state.battle.setSceneMode(false);
   state.battle.setSceneLayerMask([]);
   if (detailLayer) detailLayer.show = true;
@@ -1042,15 +1029,20 @@ function toggleTilt() {
   state.tilted = !state.tilted;
   state.battle.tilted = state.tilted;
   if (activeStep.value)
-    frameStep(state.viewer, activeStep.value, state.tilted, true);
+    frameStep(state.viewer, operationFrame(activeStep.value), state.tilted, true);
   else
     frameStage(state.viewer, state.battle.features, state.tilted, true);
 }
 
 function resetView() {
+  if (state.sceneMode && activeScene.value) {
+    state.manualCamera = false;
+    directShot(state.viewer, state.battle, activeScene.value, state.sceneElapsed);
+    return;
+  }
   if (!state.battle || !state.viewer) return;
   if (activeStep.value)
-    frameStep(state.viewer, activeStep.value, state.tilted, true);
+    frameStep(state.viewer, operationFrame(activeStep.value), state.tilted, true);
   else
     frameStage(
       state.viewer,
@@ -1061,6 +1053,7 @@ function resetView() {
 }
 
 function zoomIn() {
+  if (state.sceneMode) state.manualCamera = true;
   if (!state.viewer) return;
   state.viewer.camera.zoomIn(
     state.viewer.camera.positionCartographic.height * 0.32,
@@ -1068,6 +1061,7 @@ function zoomIn() {
 }
 
 function zoomOut() {
+  if (state.sceneMode) state.manualCamera = true;
   if (!state.viewer) return;
   state.viewer.camera.zoomOut(
     state.viewer.camera.positionCartographic.height * 0.45,
@@ -1079,6 +1073,7 @@ function togglePanel() {
 }
 
 function destroy() {
+  state.battle?.table?.dispose();
   stopNarration();
   narrationAudio = null;
   state.narrationPlaying = false;
@@ -1088,7 +1083,7 @@ function destroy() {
     clearTimeout(loadFallbackTimer);
     loadFallbackTimer = null;
   }
-  cancelSceneTransition();
+  state.manualCamera = false;
   for (const off of cleanups.splice(0)) {
     try {
       off();
@@ -1110,7 +1105,6 @@ function destroy() {
   state.balance = null;
   state.scenes = [];
   state.sceneMode = false;
-  state.sceneFading = false;
   state.scenePlaying = false;
   state.stepIndex = 0;
   stepLastTick = 0;

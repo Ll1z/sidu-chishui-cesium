@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useBattleMap } from "../stores/battle-map.js";
 
 const {
@@ -17,6 +17,13 @@ const {
   exitSceneMode,
 } = useBattleMap();
 
+function stamp(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,"0")).join(":");
+}
+const total = computed(() => state.scenes.reduce((n,s) => n+s.duration,0));
+const elapsed = computed(() => state.scenes.slice(0,state.sceneIndex).reduce((n,s) => n+s.duration,0) + state.sceneElapsed);
+
 function onKeydown(event) {
   if (!state.sceneMode || event.defaultPrevented) return;
   if (event.code === "KeyM") {
@@ -25,8 +32,8 @@ function onKeydown(event) {
     return;
   }
   const target = event.target;
-  if (target?.closest?.("input, textarea, select, button, a")) return;
-  if (event.code === "Space") {
+  if (target?.closest?.("input, textarea, select, a")) return;
+  if (event.code === "Space" && !target?.closest?.("button")) {
     event.preventDefault();
     toggleScenePlay();
   } else if (event.code === "ArrowRight") {
@@ -47,12 +54,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 <template>
   <div v-if="state.sceneMode && activeScene" class="operation-player scene-player">
-    <div class="op-meta">
-      <span class="op-kicker">场景演示 · {{ sceneLabel }}</span>
-      <strong>{{ activeScene.title }}</strong>
-      <span class="op-date">{{ activeScene.subtitle }}</span>
-    </div>
-
+    <div class="film-clock">{{ stamp(elapsed) }} <span>/ {{ stamp(total) }}</span></div>
     <div class="op-controls">
       <button
         class="op-btn"
@@ -101,14 +103,16 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         v-for="(scene, index) in state.scenes"
         :key="scene.id"
         class="op-seg"
+        :data-title="scene.heading"
+        :aria-current="index === state.sceneIndex ? 'step' : undefined"
         :class="{
           active: index === state.sceneIndex,
           done: index < state.sceneIndex,
         }"
         :style="
           index === state.sceneIndex
-            ? { '--fill': sceneProgress * 100 + '%' }
-            : null
+            ? { '--fill': sceneProgress * 100 + '%', flexGrow: scene.duration }
+            : { flexGrow: scene.duration }
         "
         :title="`${scene.id} ${scene.title}`"
         :aria-label="`场景 ${index + 1}：${scene.title}`"
@@ -116,6 +120,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
       ></button>
     </div>
 
+    <div class="film-count">{{ sceneLabel }}</div>
     <div class="op-tail">
       <button
         class="op-narration"
@@ -163,7 +168,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         {{ state.sceneSpeed }}×
       </button>
       <button class="scene-exit" title="返回战役推演（Esc）" @click="exitSceneMode">
-        退出场景
+        战役推演
       </button>
     </div>
   </div>

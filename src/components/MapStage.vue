@@ -61,8 +61,8 @@ onBeforeUnmount(destroy);
     <div class="map-tools">
       <button
         id="reset"
-        title="定位当前步骤"
-        aria-label="定位当前步骤"
+        :title="state.sceneMode ? '恢复导演镜头' : '定位当前步骤'"
+        :aria-label="state.sceneMode ? '恢复导演镜头' : '定位当前步骤'"
         @click="resetView"
       >
         ⌖
@@ -70,6 +70,7 @@ onBeforeUnmount(destroy);
       <button id="zoomIn" aria-label="放大" @click="zoomIn">＋</button>
       <button id="zoomOut" aria-label="缩小" @click="zoomOut">−</button>
       <button
+        v-if="!state.sceneMode"
         id="tilt"
         title="切换俯视与倾斜"
         aria-label="切换俯视与倾斜"

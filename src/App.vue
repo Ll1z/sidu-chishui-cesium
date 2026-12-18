@@ -7,7 +7,7 @@ import InfoRail from "./components/InfoRail.vue";
 import StageTimeline from "./components/StageTimeline.vue";
 import { useBattleMap } from "./stores/battle-map.js";
 
-const { state, enter, back } = useBattleMap();
+const { state, enter, back, enterSceneMode } = useBattleMap();
 
 // 封面与主界面切换后，把焦点交给对应的首要操作。
 watch(
@@ -29,6 +29,7 @@ watch(
     :phase="state.loadPhase"
     :map-ready="state.mapReady"
     @enter="enter"
+    @watch="enter(); enterSceneMode(0)"
   />
   <div
     class="app"

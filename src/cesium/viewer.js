@@ -84,9 +84,9 @@ export async function createViewer(
     await C.SingleTileImageryProvider.fromUrl(solid.toDataURL()),
   );
 
-  // 本地长征专题影像作为离线 / 关闭天地图时的回退，先加入，位于全球底图之下。
+  // 按清单从外围地貌到核心区军事地形逐层叠加。
   const localLayers = [];
-  for (const raster of rasters) {
+  for (const raster of [...rasters, ...terrain.relief]) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
       assetUrl("assets/" + raster.src),
@@ -95,6 +95,12 @@ export async function createViewer(
       },
     );
     localLayers.push(viewer.imageryLayers.addImageryProvider(provider));
+  }
+
+  // 总览隐藏战役地形图时，抬亮外围地貌，使其与核心区渐隐带衔接。
+  if (localLayers[0]) {
+    localLayers[0].gamma = 1.9;
+    localLayers[0].brightness = 1.12;
   }
 
   // 天地图全球影像覆盖本地影像；离线时瓦片加载失败，下层本地影像仍可见。
@@ -134,9 +140,16 @@ export async function createViewer(
  * tilted 为 false 时强制回到近正俯视。
  */
 export function frameStep(viewer, step, tilted, animate = true, duration = 0.9) {
-  const options = step?.camera;
+  let options = step?.camera;
+  // 推演的局部战斗用已核对的交战区取景。场景演示仍沿用独立分镜。
+  if (options && step.battleArea?.radius) {
+    const { lon, lat, radius } = step.battleArea;
+    const aspect = viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight);
+    const fit = Math.max(1, aspect / 2, 0.85 / aspect);
+    options = { ...options, lon, lat, range: radius * 4.2 * fit, pitch: -46 };
+  }
   if (!options) return false;
-  const target = C.Cartesian3.fromDegrees(options.lon, options.lat);
+  const target = C.Cartesian3.fromDegrees(options.lon, options.lat, step.targetHeight ?? 0);
   const bounds = new C.BoundingSphere(target, 1);
   const pitch = tilted ? (options.pitch ?? -52) : -89.9;
   const heading = options.heading ?? 0;

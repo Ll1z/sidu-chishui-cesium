@@ -1,5 +1,6 @@
 import { createApp } from "vue";
 import "./styles/main.css";
+import "./styles/film.css";
 import { loadCesium } from "./cesium/loader.js";
 
 function showFatal(message) {

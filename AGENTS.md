@@ -64,7 +64,7 @@ GitHub Actions 需要两个仓库 Secret：
 - 单模块级 `shallowReactive` store：`src/stores/battle-map.js`。
 - Cesium 对象不放进深层响应式；大数组/实体用普通对象和 `WeakMap`。
 - 数据都是 UTF-8 中文 JSON/GeoJSON；Windows 终端显示乱码不代表文件损坏，编辑时保持 UTF-8。
-- 底图默认叠加天地图现代卫星影像（`img_w`）；行政注记 `cva_w` 与省界 `ibo_w` 默认关闭。关闭卫星后回退本地历史地貌栅格；现代影像是参考底图，不是 1935 年历史影像。
+- 默认使用本地军事地形图，可选天地图现代卫星影像（`img_w`）；行政注记 `cva_w` 与省界 `ibo_w` 默认关闭。关闭卫星后回退本地历史地貌栅格；现代影像是参考底图，不是 1935 年历史影像。
 
 ## 4. 目录速查
 
@@ -83,7 +83,7 @@ src/cesium/
   layers.js                图层定义、类别、路线样式
   area-patterns.js         集结地域斜线/交叉线材质
   marker-icons.js          SVG 图标 → canvas 纹理
-  tianditu.js              天地图（现代卫星影像默认开启，注记/界线可选）
+  tianditu.js              天地图（现代卫星影像默认关闭，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
 public/assets/             底图、地形、图标、旁白音频（audio/）等
 public/terrain/            Cesium 地形/瓦片资源
@@ -101,8 +101,8 @@ README.md                  详细功能与视觉说明
 总清单：
 
 - `stages[]`：4 个阶段（一渡/二渡/三渡/四渡），指向 `stage-1..4.geojson`。
-- `raster[]`：区域底图、战役地形图及其经纬度范围。
-- `tianditu`：天地图配置（现代卫星影像默认开启，注记/界线默认关闭）。
+- `raster[]`：区域底图、战役地形图、核心区军事地形图及其经纬度范围。detailBase 只切换第二层，第三层始终保留。
+- `tianditu`：天地图配置（现代卫星影像默认关闭，注记/界线默认关闭）。
 - `operations`：`operations.json`。
 - `scenes`：`scenes.json`。
 - `shared`：`places.geojson`。
@@ -208,7 +208,7 @@ README.md                  详细功能与视觉说明
 - 场景符号：`addSceneSymbol` 支持渡口脉冲环、黄色隘口三角、盐船/昼渡徽记等；浮桥桥体通过 `lines[].icon === "bridge"` 在 `addSceneLine` 中生成；纹理见 `marker-icons.js` 的 `sceneIcons()`。
 - 行军线逐段生长：
   - `setStep()` 调用 `scheduleReveal()`；两帧后再开始，避免首帧编译/瓦片加载吃掉动画。
-  - 最多 **全部红军行动/进攻路线**（不再限 3 条）进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸；重点 3 条带前端光点。
+  - 最多 **全部红军行动/进攻路线**（不再限 3 条）进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸；红军进攻线及长度前三的路线带前端方向箭头。生长结束后移除预览，按屏幕弧长布置正式箭头，镜头变化时更新投影缓存。
   - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
   - 生长期间隐藏路线箭头；步骤模式还会隐藏路线标签，结束后统一恢复。场景模式下普通标签本来就被 `setSceneMode` 隐藏，只保留场景标注。
   - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
@@ -268,7 +268,7 @@ npm run build
 - 路线箭头在行军线生长期间隐藏、生长完成后出现；路线标签在步骤模式同样延后出现；场景标注仍是场景切换时统一出现，不逐字跟随线条。
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
-- 默认底图是现代卫星影像（天地图），不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
+- 默认底图是基于现代高程的军事地形图，不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
 - 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。

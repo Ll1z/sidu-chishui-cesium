@@ -767,8 +767,22 @@ aside h3 {
   letter-spacing: 0.1em;
 }
 
+.scene-intro .step-date {
+  color: #ffd78c;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.scene-intro .step-eyebrow,
+.scene-intro .scene-id {
+  font-size: 11px;
+}
+
 .scene-intro {
-  border-left-color: #d8b36a;
+  border-left: 4px solid #c44a32;
+  background: linear-gradient(110deg, #101913f5, #101913cc);
+  box-shadow: inset 0 1px #e0bc7044, 0 12px 40px #0004;
   animation: scene-card-in 0.5s cubic-bezier(0.22, 0.8, 0.28, 1) both;
 }
 

@@ -1,3 +1,4 @@
+import { MarchOverlay } from "./march-overlay.js";
 import { assetUrl } from "./assets.js";
 import { areaOutlineColors, createAreaMaterials } from "./area-patterns.js";
 import {
@@ -98,6 +99,8 @@ export class BattleScene {
     this.elevation = terrain.elevation;
     this.animation = new RouteAnimation(viewer, terrain.elevation, icons);
     this.markerIcons = markerIcons;
+    this.march = new URLSearchParams(location.search).get("routes") === "legacy"
+      ? null : new MarchOverlay(this);
     this.areaMaterials = createAreaMaterials();
     this.sceneMode = false;
     this.layers = new Map();
@@ -124,7 +127,7 @@ export class BattleScene {
     this.previewCandidates = [];
     this.previewPolylineCollection = new C.PolylineCollection();
     viewer.scene.primitives.add(this.previewPolylineCollection);
-    this.previewHeadCollection = new C.PointPrimitiveCollection();
+    this.previewHeadCollection = new C.BillboardCollection({ scene: viewer.scene });
     viewer.scene.primitives.add(this.previewHeadCollection);
     this.previewPolyline = null;
     this.previewHead = null;
@@ -151,6 +154,7 @@ export class BattleScene {
           this.revealElapsed += now - this.revealLastTick;
         this.revealLastTick = now;
       }
+      else this.revealLastTick = 0;
       const sceneDrawing = now < this.sceneRevealUntil;
       if (this.previewActive) {
         this.updatePreview();
@@ -159,6 +163,10 @@ export class BattleScene {
       if (!this.revealActive && !sceneDrawing) return;
       if (this.revealActive && this.revealElapsed > this.revealDuration + 120) {
         this.revealActive = false;
+        this.previewPolylineCollection.removeAll();
+        this.previewHeadCollection.removeAll();
+        this.previewLines = [];
+        this.previewHeads = [];
         this.restoreRouteArrows();
         this.labelsDirty = true;
         this.viewer.scene.requestRender();
@@ -233,8 +241,8 @@ export class BattleScene {
     ranked.sort((a, b) => b.length - a.length);
     const palette = ["#ffe5ad", "#ffc98a", "#ffdf9c"];
     ranked.forEach((candidate, index) => {
-      const major = index < 3;
-      const color = major ? palette[index] : "#ffd18a";
+      const major = candidate.category === "红军进攻方向" || index < 3;
+      const color = major ? palette[index % palette.length] : "#ffd18a";
       const points = candidate.line.map(([lon, lat]) =>
         this.position([lon, lat], 36 + Math.min(index, 4) * 4),
       );
@@ -246,7 +254,7 @@ export class BattleScene {
       }
       const polyline = this.previewPolylineCollection.add({
         positions: [points[0], points[1]],
-        width: index === 0 ? 7 : major ? 4.8 : 3.2,
+        width: index === 0 ? 14 : major ? 11 : 8,
         material: C.Material.fromType("PolylineGlow", {
           color: css(color),
           glowPower: major ? 0.25 : 0.12,
@@ -254,15 +262,16 @@ export class BattleScene {
       });
       let head = null;
       if (major) {
+        const size = candidate.category === "红军进攻方向" ? 54 : 42;
         head = this.previewHeadCollection.add({
           position: points[0],
-          pixelSize: index === 0 ? 13 : 9,
-          color: css(color),
-          outlineColor: css("#5d3d21"),
-          outlineWidth: 2,
+          image: this.animation.icons.get(candidate.style.arrow),
+          width: size,
+          height: size,
+          disableDepthTestDistance: Infinity,
         });
       }
-      this.previewLines.push({ polyline, points, lengths });
+      this.previewLines.push({ polyline, points, lengths, category: candidate.category });
       this.previewHeads.push(head);
     });
     this.previewStart = this.revealElapsed;
@@ -278,6 +287,7 @@ export class BattleScene {
     let stillGrowing = false;
     for (let i = 0; i < this.previewLines.length; i += 1) {
       const line = this.previewLines[i];
+      line.polyline.show = this.layers.get(line.category).show;
       const raw = Math.max(
         0,
         Math.min(
@@ -306,7 +316,17 @@ export class BattleScene {
         ...line.points.slice(0, Math.max(1, index)),
         head,
       ];
-      if (this.previewHeads[i]) this.previewHeads[i].position = head;
+      const arrow = this.previewHeads[i];
+      if (arrow) {
+        arrow.show = line.polyline.show;
+        arrow.position = head;
+        const scene = this.viewer.scene;
+        const a = scene.cartesianToCanvasCoordinates(from);
+        const b = scene.cartesianToCanvasCoordinates(to);
+        // 原始箭头朝左，按当前镜头下的线段方向旋转。
+        if (a && b && (a.x !== b.x || a.y !== b.y))
+          arrow.rotation = Math.atan2(a.y - b.y, b.x - a.x) + Math.PI;
+      }
       if (progress < 1) stillGrowing = true;
     }
     this.previewActive = stillGrowing;
@@ -353,7 +373,7 @@ export class BattleScene {
     return C.Cartesian3.fromDegrees(
       lon,
       lat,
-      this.elevation(lon, lat) + height,
+      this.elevation(lon, lat) * (this.viewer.scene.verticalExaggeration ?? 1) + height,
     );
   }
 
@@ -418,7 +438,8 @@ export class BattleScene {
       const style = routeStyles[category] || { color: "#71c6d8" };
       const isDefence = category.includes("防御");
       const dashed = isDefence || style.dash;
-      const baseWidth = isDefence ? 4.2 : 3.2;
+      const march = category === "红军行动方向" || category === "红军进攻方向";
+      const baseWidth = category === "红军进攻方向" ? 9 : march ? 6.5 : isDefence ? 4.2 : 3.2;
       const date = attributes.日期 || null;
       const material = dashed
         ? new C.PolylineDashMaterialProperty({
@@ -433,6 +454,10 @@ export class BattleScene {
             ? rawLine
             : smoothLine(snapLine(rawLine));
         if (line.length < 2) continue;
+        if (style.arrow && this.march) {
+          this.march.add(feature, category, line);
+          continue;
+        }
         const linePositions = coordinates3D(line);
         if (
           style.arrow &&
@@ -464,8 +489,8 @@ export class BattleScene {
           const casing = this.addEntity(category, feature, {
             polyline: {
               positions: linePositions,
-              material: css("#2a2117").withAlpha(0.2),
-              width: baseWidth * 2.4,
+              material: css(march ? "#651e13" : "#182c42").withAlpha(0.82),
+              width: baseWidth + 3.5,
               clampToGround: true,
               zIndex: 2,
             },
@@ -497,7 +522,7 @@ export class BattleScene {
             polyline: {
               positions: linePositions,
               material: css(style.color).withAlpha(0.13),
-              width: baseWidth * 5,
+              width: baseWidth * 3.4,
               clampToGround: true,
               zIndex: 3,
             },
@@ -597,6 +622,7 @@ export class BattleScene {
 
   setStage(features) {
     this.highlight(null);
+    this.march?.clear();
     this.animation.clear();
     for (const [name, source] of this.layers)
       if (name !== "赤水河") source.entities.removeAll();
@@ -623,6 +649,7 @@ export class BattleScene {
    */
   setStep(activeDates, categories) {
     this.highlight(null);
+    this.march?.clear();
     this.animation.clear();
     this.scheduleReveal();
     this.previewCandidates = [];
@@ -964,11 +991,11 @@ export class BattleScene {
       position: this.position([item.lon, item.lat], 60),
       label: {
         text: item.text,
-        font: `bold ${item.size || 15}px Microsoft YaHei, sans-serif`,
+        font: `bold ${Math.max(15, (item.size || 15) + 2)}px Microsoft YaHei, sans-serif`,
         fillColor: css(item.color || "#f0d28a"),
         showBackground: true,
-        backgroundColor: css("#1c2119").withAlpha(0.68),
-        backgroundPadding: new C.Cartesian2(7, 4),
+        backgroundColor: css("#111d1c").withAlpha(0.88),
+        backgroundPadding: new C.Cartesian2(9, 6),
         horizontalOrigin: C.HorizontalOrigin.CENTER,
         verticalOrigin: C.VerticalOrigin.CENTER,
         pixelOffset: new C.Cartesian2(item.offsetX || 0, item.offsetY || 0),
@@ -1032,7 +1059,7 @@ export class BattleScene {
   }
 
   addSceneArea(item) {
-    const ground = this.elevation(item.lon, item.lat);
+    const ground = this.elevation(item.lon, item.lat) * (this.viewer.scene.verticalExaggeration ?? 1);
     const entity = this.sceneOverlaySource.entities.add({
       position: C.Cartesian3.fromDegrees(item.lon, item.lat, ground + 12),
       ellipse: {
@@ -1075,10 +1102,15 @@ export class BattleScene {
   }
 
   focusOverviewStage(activeStage = null) {
+    if (this.march) {
+      this.march.active = activeStage;
+      this.viewer.scene.requestRender();
+      return;
+    }
     for (const { stage, entity, color } of this.overviewEntries) {
       const active = activeStage === null || stage === activeStage;
       entity.polyline.material = css(color).withAlpha(active ? 0.9 : 0.16);
-      entity.polyline.width = active ? 4 : 2;
+      entity.polyline.width = activeStage === null ? 3.6 : active ? 6 : 1.8;
     }
     this.viewer.scene.requestRender();
   }
@@ -1093,13 +1125,30 @@ export class BattleScene {
   }
 
   setOverview(stages = null) {
+    if (this.march) {
+      this.march.overview = [];
+      this.march.active = null;
+      this.march.dirty = true;
+      stages?.forEach((features, stage) => {
+        for (const f of features) {
+          const g = f.geometry;
+          if (!g?.type.endsWith("LineString")) continue;
+          const type = featureCategory(f);
+          if (!["红军行动方向", "红军进攻方向"].includes(type)) continue;
+          for (const line of g.type === "LineString" ? [g.coordinates] : g.coordinates)
+            if (line.length > 1) this.march.add(f, type, smoothLine(snapLine(line)), stage);
+        }
+      });
+      this.viewer.scene.requestRender();
+      return;
+    }
     this.overviewSource.entities.removeAll();
     this.overviewEntries = [];
     if (!stages) {
       this.viewer.scene.requestRender();
       return;
     }
-    const palette = ["#e0815f", "#e0b14f", "#8fb7d8", "#c9a6e0"];
+    const palette = ["#b52f19", "#995200", "#135079", "#742c64"];
     const redCategories = new Set(["红军行动方向", "红军进攻方向"]);
     stages.forEach((features, stageIndex) => {
       const candidates = [];
