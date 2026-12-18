@@ -1,5 +1,6 @@
 # 四渡赤水 · Cesium + Vue 3 三维专题
 
+> [服务器迁移、验收与回滚](SERVER_MIGRATION.md)<br>
 > Gitee 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>  
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>  
 > 新设备/新 agent 上手先读 [AGENTS.md](AGENTS.md)。  
