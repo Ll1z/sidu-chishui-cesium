@@ -78,6 +78,10 @@ src/cesium/
   viewer.js                 viewer 初始化、底图、相机 frameStep/frameStage
   battle-scene.js          战斗场景核心：路线/面/标记/场景覆盖层/行军线预览
   route-animation.js       路线箭头动画
+  march-overlay.js         屏幕空间行军箭头覆盖层（按原始路线方向绘制）
+  director.js              导演镜头：cues/shots 时间码与 directShot 取景
+  river-table.js           S07 二郎滩渡河微缩沙盘（S07Stage：show/hide/update/dispose）
+  boats.js                 S07 沙盘木船、码头物资等程序化几何
   data.js                  campaign 清单与数据加载
   loader.js / terrain.js   资源与地形
   layers.js                图层定义、类别、路线样式
@@ -85,9 +89,10 @@ src/cesium/
   marker-icons.js          SVG 图标 → canvas 纹理
   tianditu.js              天地图（现代卫星影像默认关闭，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
-public/assets/             底图、地形、图标、旁白音频（audio/）等
-public/terrain/            Cesium 地形/瓦片资源
+public/assets/             底图、FABDEM 晕渲（fabdem-core / extent-N*E*）、图标、m2.glb、旁白音频（audio/）等
+public/terrain/            Cesium 地形/瓦片资源；fabdem-core.bin 与 extent-N*E*.bin 为 gzip 差分 Int16 高程
 public/vendor/Cesium/      1.130.1 运行库
+scripts/                   build_fabdem.py / build_extent.py / fabdem_style.py / build_m2.py（本地重建脚本）
 FILE/                      用户提供的 15 镜脚本/配音/素材说明；不是运行时依赖
 README.md                  详细功能与视觉说明
 ```
@@ -101,7 +106,7 @@ README.md                  详细功能与视觉说明
 总清单：
 
 - `stages[]`：4 个阶段（一渡/二渡/三渡/四渡），指向 `stage-1..4.geojson`。
-- `raster[]`：区域底图、战役地形图、核心区军事地形图及其经纬度范围。detailBase 只切换第二层，第三层始终保留。
+- `raster[]`：区域底图、战役地形图、`chishui-relief.webp` 及其经纬度范围。detailBase 只切换第二层，其余层始终保留；核心区与外围 FABDEM 晕渲由 `terrain.relief` 追加（`catalog.json` 中带 `relief` 的条目）。
 - `tianditu`：天地图配置（现代卫星影像默认关闭，注记/界线默认关闭）。
 - `operations`：`operations.json`。
 - `scenes`：`scenes.json`。
@@ -152,7 +157,9 @@ README.md                  详细功能与视觉说明
 - `labels` 之外还有 `symbols`：`{ type: "ferry" | "pass" | "salt" | "day" | "battle" | "crossing", lon, lat, icon?, pulse?, offsetX?, offsetY?, label?, labelOffsetY? }`。
 - `lines`：`{ points, color, width, dash, label }`；`areas`：`{ lon, lat, radius, color, label }`。
 - 场景图标（渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
-- 支持效果：`camera`、`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`。
+- 定版观影字段：`chapter`、`place`、`heading` 用于左上角片头（SceneIntro）；`cues` 为 `[{ at, text, camera? }]`，`text` 是随 `sceneElapsed` 切换的时间码字幕，可选 `camera` 驱动导演镜头。`shots` 为 `[{ at, camera }]`，存在时优先于 `cues[].camera`（当前仅 S07）。当前 15 场的镜头全部来自 `cues`/`shots`，不再由 `effects[].camera` 驱动。
+- 支持效果：`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`（`camera` 已从场景效果迁移到 cues/shots）。
+- S07 沙盘：`src/cesium/river-table.js` 的 `S07Stage` 挂在 `battle.table`（仅 S07 显示，切场/退出/销毁时隐藏或释放）；`boats.js` 提供木船、物资等程序化几何，`public/assets/m2.glb` 为沙盘内的轻量模型。全部道具为示意，并非精确历史建筑/阵位。
 - `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
 - `scenes.json` 顶层 `narration`：`src`、`title`、`source`、`duration`、`enabledByDefault`、`volume`；当前旁白为 `assets/audio/narration-3m34s.mp3`（源 `FILE/配音_3分34秒.mp3`，214.07s）。15 场 `duration` 之和 214s，与音频逐镜对齐；详见 `NARRATION.md`。
@@ -172,7 +179,7 @@ README.md                  详细功能与视觉说明
 
 - 基础：`ready/entered/loadingMap/mapReady/loadProgress/loadPhase/selected/panelOpen/tilted/motion`
 - 阶段步骤：`activeIndex/stepIndex/stepPlaying/stepElapsed/stepDuration/stepSpeed`
-- 场景：`scenes/sceneMode/sceneFading/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`、`narrationEnabled/narrationPlaying/narrationAvailable/narrationBlocked`
+- 场景：`scenes/sceneMode/manualCamera/sceneIndex/scenePlaying/sceneElapsed/sceneSpeed`、`narrationEnabled/narrationPlaying/narrationAvailable/narrationBlocked`
 - 加载数据：`operationStages/sources/balance/features/...`
 
 关键流程：
@@ -180,19 +187,19 @@ README.md                  详细功能与视觉说明
 - `init()`：初始化 viewer、BattleScene、数据、事件、时钟；同步维护 `loadProgress`（0–100）与 `loadPhase`。`loadAssets` 分阶段上报数据/地形/图标进度；`createViewer` 后 78%，瓦片 `tileLoadProgressEvent` 推进到 96%，到 0 或 12s 兜底时 100%。
 - `loadStage(index)`：加载阶段要素，按名称/类别/类型去重共享点和阶段点。
 - `goStep(index, animated, options)`：按 `dates/categories` 重建路线、节点、相机。
-- `loadScene(index, animated, options)`：**无黑屏转场**；先启动 2.8s 相机飞行，约 650ms 后 `applyScene(..., { skipCamera: true })` 换内容。
+- `loadScene(index, animated, options)`：取消相机飞行、重置 `manualCamera`，立即 `applyScene(next, options)`，由导演镜头按 0ms 机位直接取景。连续自动连播时传 `{ keepPlaying: true, continuous: true }`，旁白不打断；手动切场会停止旁白后重新按场景起点对齐。
 - `enterSceneMode/exitSceneMode/nextScene/prevScene/seekScene/toggleScenePlay/cycleSceneSpeed`
-- `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场；旁白开启时按 `sceneStartMs + sceneElapsed` 对齐音频，偏差超过约 0.35s 自动校准，并同步 `playbackRate`。
-- 旁白流程：`setupNarration` 在 `doInit` 创建 `Audio`；`loadScene` 暂停、`applyScene` 从当前场景起点开始；`toggleScenePlay`、`cycleSceneSpeed`、`exitSceneMode`、`back`、`visibilitychange` 都会暂停/恢复/同步；`toggleNarration` 支持按钮与 `M` 键。自动播放被拦截时置 `narrationBlocked=true`、关闭旁白，用户点“开旁白”后在手势内重试。
+- `sceneTick`：按 `sceneElapsed` 推进场景，到时长自动下一场；非 `manualCamera` 时用 `directShot(viewer, battle, scene, sceneElapsed)` 更新导演镜头；旁白开启时按 `sceneStartMs + sceneElapsed` 对齐音频，偏差超过约 0.35s 自动校准，并同步 `playbackRate`。
+- 旁白流程：`setupNarration` 在 `doInit` 创建 `Audio`；手动 `loadScene` 停止旁白，`applyScene` 从当前场景起点开始；`toggleScenePlay`、`cycleSceneSpeed`、`exitSceneMode`、`back`、`visibilitychange` 都会暂停/恢复/同步；`toggleNarration` 支持按钮与 `M` 键。自动播放被拦截时置 `narrationBlocked=true`、关闭旁白，用户点“开旁白”后在手势内重试。
 - 进入场景时保存 `sceneReturn`，退出恢复原来的阶段/步骤。
 
 ### 6.2 场景模式 UI
 
 - `App.vue`：`InfoRail` 和 `StageTimeline` 在场景模式隐藏。
-- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；没有黑屏遮罩，转场由相机飞行完成。加载遮罩显示 `loadPhase`、进度条和百分比。
-- `CoverView.vue`：封面标题/按钮/右下角“AGRS四渡赤水专题”；核心就绪前按钮禁用并显示百分比，封面进度条显示阶段；地图影像未就绪时提示可先进入。
-- `SceneIntro.vue`：场景标题/副标题/说明/数据条。
-- `ScenePlayer.vue`：上一场/播放/下一场、15 段进度、倍速、旁白开关、退出；支持空格、左右方向键、`M` 开关旁白、Esc。
+- `MapStage.vue`：场景模式显示 `SceneIntro` + `ScenePlayer`，隐藏 `StepIntro` + `OperationPlayer`；⌖ 按钮在场景模式为“恢复导演镜头”，倾斜按钮仅在推演模式显示。加载遮罩显示 `loadPhase`、进度条和百分比。
+- `CoverView.vue`：封面有「观看演示 03:34」（`watch` → `enter(); enterSceneMode(0)`）和「自由推演」两个按钮；核心就绪前禁用并显示百分比，底部保留加载进度条。
+- `SceneIntro.vue`：定版观影覆盖层 `.film-overlay`——`chapter/place/heading` 片头、数据条、`cues` 字幕（按 `sceneElapsed` 取当前条）、S10 浮桥进度示意；`manualCamera` 时显示「返回导演镜头」按钮。
+- `ScenePlayer.vue`：上一场/播放/下一场、按场景时长加权的 15 段进度、已播/总时间码、倍速、旁白开关、退出；支持空格、左右方向键、`M` 开关旁白、Esc。
 - `AppHeader.vue`：模式切换、返回封面、全屏。
 
 ### 6.3 `BattleScene`
@@ -211,15 +218,16 @@ README.md                  详细功能与视觉说明
   - 最多 **全部红军行动/进攻路线**（不再限 3 条）进入 `previewLines`，用 `PolylineCollection` + `PolylineGlow` 在约 2.4s 内从起点延伸；红军进攻线及长度前三的路线带前端方向箭头。生长结束后移除预览，按屏幕弧长布置正式箭头，镜头变化时更新投影缓存。
   - 场景标注线用 `progressiveCoordinates` 以约 1.2s 生长。
   - 生长期间隐藏路线箭头；步骤模式还会隐藏路线标签，结束后统一恢复。场景模式下普通标签本来就被 `setSceneMode` 隐藏，只保留场景标注。
-  - `revealPaused` 由 store 在 `loadingMap`/`sceneFading` 时暂停。
-- S07/S09 用 `effects[].camera` 做场景内多镜头（S07：贴河 → 码头特写 → 抬镜；S09：关前 → 小尖山 → 遵义方向）。
+  - `revealPaused` 由 store 在 `loadingMap`、页面隐藏或场景暂停时置位；`battle.animation.paused` 同步暂停。
+- 场景内多镜头由 `director.js` 读取 `cues[].camera`（一般场景）或 `shots[]`（S07）；`effects` 仍负责标签、线、面与区域的时间轴变化。
+- `march-overlay.js` 在屏幕空间绘制行军箭头（按原始路线方向、间隔与流速仅示意）；`battle.march.pick(position)` 参与场景点击选中。
 - 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
-### 6.4 场景转场与镜头
+### 6.4 场景转场与镜头（定版观影）
 
-- `frameStep` 支持第 5 个 `duration` 参数；使用 `QUINTIC_IN_OUT` 缓动。场景切换 2.8s，场景内 camera effect 默认 2.2s（数据可覆盖，S07/S09 为 2.0–2.8s），步骤默认 0.9s。
-- 切换场景**不盖黑幕**：`loadScene` 先启动相机飞行，约 650ms 后调用 `applyScene(..., { skipCamera: true })` 换内容；`loadStage`/`goStep` 用 `skipCamera` 防止把相机拉回步骤机位。转场期间 `sceneTick` 暂停。
-- 场景卡有入场动画；`.scene-fade` 已移除，不要恢复黑屏遮罩。
+- 场景镜头由 `src/cesium/director.js` 的 `shotAt(scene, ms)` / `directShot(viewer, battle, scene, elapsed)` 按 `sceneElapsed` 直接求值：`shots` 存在时优先，否则用 `cues[].camera`；每个带 `camera` 的 cue 会在 `at` 前 `min(3600, at*0.7)` ms 内从上一机位缓动到新机位（`prefers-reduced-motion` 时直接切换）。镜头高度优先 `scene.camera.height`，默认取 `battle.elevation(lon, lat) * exaggeration`；取景按画布宽高比自适应。
+- 切场不做长飞行、不盖黑幕：`loadScene` 立即 `applyScene` 并用 0ms 的导演机位取景。**保留**用户手动镜头：场景模式 pointerdown/wheel 会把 `state.manualCamera=true`，滚轮/缩放按钮同样接管；`resetView` 或「返回导演镜头」回到当前时点的导演机位。推演步骤仍用 `frameStep`（含 `battleArea` 交战区中心和 `targetHeight`，`QUINTIC_IN_OUT` 缓动）。
+- `.scene-fade` 黑屏遮罩已移除，不要恢复；场景卡/字幕有淡入动画。
 - 界面隐藏 Cesium 水印条和右下角版权行；署名与第三方许可见 README“许可与来源”。
 
 ## 7. 修改规则（重要）
@@ -269,6 +277,8 @@ npm run build
 - 场景标注线（浮桥/佯动/封锁）已做 1.2s 生长；浮桥桥体、盐船/昼渡是 canvas 徽记示意，不是写实素材。渡口脉冲、隘口三角、浮桥/盐船/昼徽记与镜头运动都属于示意表现，不得写成精确历史位置、时间或路线。
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 默认底图是基于现代高程的军事地形图，不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
+- FABDEM：核心区 1 角秒（约 105.85–106.97°E、27.50–28.50°N）+ 13 块 3 角秒外围网格（约 102–108°E、26–30°N）；高程 `.bin` 为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`，服务器按普通二进制提供 `.bin`（不要加 `Content-Encoding: gzip`）。`vite.config.js` 用显式递归复制 `public/` 并跳过 `_FABDEM_*.tif(f)`（规避 Node 25 Windows 的 `fs.cpSync` 崩溃）。原始 TIFF、`terrain-study/`、模型 zip 源包不入库。
+- S07 渡河沙盘（`river-table.js`）为程序化低模示意，道具/镜头不是精确历史建筑或阵位；其它场景不使用该沙盘。场景镜头/字幕时间码属于示意，不改历史路线与旁白文本。
 - 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。
@@ -282,10 +292,8 @@ npm run build
 - 远程：`origin https://gitee.com/li-longzhou/sidu-chishui-cesium.git`
 - 分支：`master`（跟踪 `origin/master`）
 - 最近提交：
-  - `2665c89` 平滑场景转场与行军线逐段生长
-  - `0f7a464` 场景时间轴特效与逐阶段总览
-  - `ac1f3b6` 精修场景镜头、图层与总览表现
-  - `45c6743` 新增可交互的 15 场景演示模式
+  - 以 `git log --oneline -5` 为准；当前为“定版观影 + FABDEM 外围瓦片 + S07 渡河沙盘”版本
+  - 2026-12-18 已整合 Gitee `master` 的 FABDEM/Node 25 构建修复与 `SERVER_MIGRATION.md`
 - 工作树：应保持干净；`FILE/` 已纳入仓库，不再作为未跟踪目录。
 - 推送前先 `git status`，确认不包含 `dist/`、`.tmp/`、`node_modules/`。
 

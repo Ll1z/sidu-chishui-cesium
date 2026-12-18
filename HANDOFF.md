@@ -1,57 +1,58 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-15
+> 更新时间：2026-12-18（定版观影 + FABDEM 外围瓦片 + S07 渡河沙盘）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
 
 ## 1. 当前做到哪了
 
-- 双模式：23 步战役推演 + 15 场景演示，均可用。
-- 场景转场：无黑屏，相机 2.8s 飞行 + 约 650ms 后换内容；场景内镜头 2.0–2.8s、`QUINTIC_IN_OUT` 缓动。
-- 水印：Cesium 水印条、右下角版权行已从界面移除；署名和第三方许可保留在 `README.md`“许可与来源”。
-- 底图：默认叠加天地图**现代卫星影像**（`img`）；现代注记 `cva` 与省界 `ibo` 默认关闭；关闭卫星后回退本地历史地貌底图。现代影像是参考底图，不是 1935 年历史影像。
-- P1 场景增强已完成第一批并继续收尾：
-  - 渡口脉冲环、黄色隘口三角、浮桥桥体徽记、盐船/昼徽记、S14 路线编号；
-  - S07 三镜头、S09 三镜头（含遵义方向）；
-  - 所有红军行动/进攻路线进入金色预览生长；路线箭头生长期间隐藏；
-  - S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；
-  - S05/S10 浮桥桥体徽记、S10 盐船船体线。
-- 自动部署：Gitee → GitHub Actions → Netlify 已实跑成功；Gitee push 后 cron 约 5–10 分钟自动上线，或手动 `workflow_dispatch`。
-- 场景旁白：已接入 FILE 定版 3:34 录音（`public/assets/audio/narration-3m34s.mp3`），默认开启；底部“旁白”按钮或 `M` 键随时开关；随播放/暂停、切场、倍速、页面可见性同步；切换场景暂停约 0.65s。详见 `NARRATION.md`。
-- 最新验证：15 场景、23 步、公网页面均无控制台错误；S03 全部 6 条红军路线预览、S14 54 条总览均正常。
+- 双模式：23 步战役推演 + 15 场景演示，均保留；改动集中在场景演示与底图，不改变 23 步数据和历史路线。
+- 定版观影界面（2026-12-18）：
+  - 封面新增「观看演示 03:34」（进入 S01）与「自由推演」两个入口。
+  - `SceneIntro.vue` 改为 `.film-overlay`：`chapter / place / heading` 片头、数据条、`cues[].text` 时间码字幕；`ScenePlayer.vue` 显示已播/总时间码和按场景时长加权的 15 段进度。
+  - `src/cesium/director.js` 按 `sceneElapsed` 直接求值镜头：一般场景取 `cues[].camera`，S07 优先取 `shots[]`。镜头在 `at` 前 `min(3600, at*0.7)` ms 内缓动。切场不再长飞行/不盖黑幕。
+  - 用户拖拽/滚轮/缩放会设置 `manualCamera`，暂停导演镜头；「返回导演镜头」或 ⌖ 恢复当前时点机位。旁白、暂停、倍速、跳场仍按 `sceneElapsed` 对齐。
+- S07 二郎滩：`src/cesium/river-table.js` 的 `S07Stage`（挂 `battle.table`，配 `boats.js` 与 `public/assets/m2.glb`）搭建微缩渡河沙盘：木台、地形、河面、浮桥、载货木船、码头物资、村落、松林等；仅 S07 显示，切场/退出/销毁时隐藏或释放。低模示意，不是精确历史建筑/阵位。原 12-17 的 `s07-stage.js` POC 已被该实现替代并删除。
+- 底图：默认本地军事地形图（区域/战役地形 + `chishui-relief.webp` + FABDEM 晕渲）；天地图卫星 `img_w`、注记 `cva_w`、省界 `ibo_w` 默认关闭。
+- FABDEM（2026-12-18 扩展）：核心区 1 角秒约 105.85–106.97°E、27.50–28.50°N；外围 13 块 3 角秒 `extent-N*E*` 网格覆盖约 102–108°E、26–30°N。高程为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`；服务器把 `.bin` 当普通二进制提供，不要加 `Content-Encoding: gzip`。重建脚本 `scripts/build_fabdem.py`（调用 `build_extent.py`、`fabdem_style.py`），原始 TIFF 本地放 `public/terrain/` 并被 `.gitignore` 排除。
+- 行军箭头：`march-overlay.js` 屏幕空间覆盖层按原始路线方向绘制；路线生长期间隐藏箭头，生长完成后出现（`route-animation.js` 同步调整）。
+- 构建：已采用 Gitee `master` 的 Node 25 兼容修复——`vite.config.js` 显式递归复制 `public/`、跳过 `_FABDEM_*.tif(f)`，不再用会崩溃的 `fs.cpSync`；`public/terrain/catalog.json` 仍是运行时清单。
+- 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
+- 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。
+- 场景旁白：FILE 定版 3:34 录音，默认开启；`M` 或底部按钮开关。自动连播保持旁白连续，手动切场按该场起点对齐；自动播放被拦截时置 `narrationBlocked`，点「开旁白」重试。详见 `NARRATION.md`。
+- 本轮验证：合并后 `npm run build` 通过（Vite 7，39 modules），`dist/` 含 `terrain/fabdem-core.bin`、`terrain/extent-*.bin`、`assets/m2.glb`，不含原始 FABDEM TIFF。较早版本做过 15 场景/23 步本机浏览器回归；定版观影、S07 沙盘、箭头覆盖层合并后尚未重新做完整浏览器回归。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
 
 ## 2. 还差什么 / 下一步
 
-### 马上可做（P1 剩余打磨）
-
-- 场景标注与路线标签“逐字跟随”仍不完整：场景卡中的文字标签仍是场景切换时统一出现；路线箭头/步骤标签已延后。
-- S14 只铺红军路线，未铺国民党军路线；如需“全部交战路线”要另做图层。
-- 浮桥/盐船仍是 canvas 徽记，不是写实素材；S05/S10 不是逐桥点亮。
-- 加载体验：首屏先显示启动页；封面显示“正在加载 x%”与阶段进度条，核心就绪后按钮变为“进入专题”；地图影像未就绪时封面和地图遮罩继续显示进度。封面右下角为“AGRS四渡赤水专题”。
-- 首屏地图未加载完时仍会显示“地图影像加载中”遮罩（带进度条）；地图就绪后场景切换无黑屏。
-- 旁白目前只有开关，没有独立音量条；采用 FILE 定版 3:34 录音，没有重写台词；尚未做 SRT 字幕、素材卡、4:04 成片。
-- 可选：自定义域名、缓存/压缩策略、首屏/底图耗时记录。
-
-### 下一阶段（P2/P3）
-
-- P2：23 步逐条复核史料；统一“意图/示意”图例；补来源链接。
-- P3：如果要 FILE 的 4:04 成片，基于已接入的 3:34 旁白做 SRT 对轴、素材卡片、录屏剪辑；不要在交互页面里硬编码视频。
+- 发后先在浏览器走查：封面两按钮 → S07 沙盘 → 字幕/镜头 → 手动拖拽 →「返回导演镜头」→ 自动连播旁白 → 退出回推演；再跑 23 步、图层开关、移动端 390×844。
+- 场景内镜头/字幕/道具为示意；S07 沙盘未做写实化，尚未推广到其它场景。
+- 旧 `PROJECT_STATUS.md` 中 P1/旧 POC 记录可能滞后，以本文件、`AGENTS.md`、README 与代码为准。
+- S14 总览只含 54 条红军路线，不含国民党军路线。
+- 浮桥/盐船仍是 canvas 徽记示意，S05/S10 不逐桥点亮；部分场景标注仍统一出现，不逐字跟随线条。
+- `terrain-study/`、`stationary_browning_m2.zip` 是仅供本地重建的源数据/源包，已加入 `.gitignore`，不入库；原始 FABDEM TIFF 同样不入库。
+- 尚无独立音量条、SRT 文件、素材卡、4:04 成片；FILE 后期交付流程不在交互系统内。
+- 可选：自定义域名、缓存/压缩策略、首屏耗时记录；Netlify 正式站点仍用 CLI 部署，SSH 静态迁移指引见 `SERVER_MIGRATION.md`。
 
 ## 3. 关键位置
 
 | 内容 | 位置 |
 |---|---|
-| 场景数据 | `public/data/scenes.json` |
+| 场景数据 | `public/data/scenes.json`（`chapter/place/heading/cues/shots`） |
 | 步骤数据 | `public/data/operations.json` |
-| 场景转场/状态 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `skipCamera`） |
-| 相机与缓动 | `src/cesium/viewer.js`（`frameStep`，`QUINTIC_IN_OUT`） |
-| 场景符号/路线/总览 | `src/cesium/battle-scene.js`（`addSceneSymbol` / `addSceneLine` / `setOverview` / `showPreview`） |
-| 场景图标纹理 | `src/cesium/marker-icons.js`（`sceneIcons()`） |
-| 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`BattleScene` 所在 store 的旁白函数；说明见 `NARRATION.md` |
+| 场景状态/时钟 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `sceneTick` / `manualCamera`） |
+| 导演镜头 | `src/cesium/director.js`（`shotAt` / `directShot`） |
+| 场景 UI | `src/components/SceneIntro.vue`、`ScenePlayer.vue`、`CoverView.vue`、`styles/film.css` |
+| S07 渡河沙盘 | `src/cesium/river-table.js`（`S07Stage`）、`src/cesium/boats.js`、`public/assets/m2.glb` |
+| 行军箭头 | `src/cesium/march-overlay.js`、`src/cesium/route-animation.js` |
+| 场景符号/路线/总览 | `src/cesium/battle-scene.js` |
+| FABDEM 地形 | `src/cesium/terrain.js`、`public/terrain/catalog.json`、`scripts/build_fabdem.py`、`scripts/build_extent.py`、`scripts/fabdem_style.py` |
+| 构建资源复制 | `vite.config.js`（显式递归复制，跳过原始 TIFF） |
+| 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`battle-map.js` 旁白函数；说明见 `NARRATION.md` |
+| 服务器迁移/验收/回滚 | `SERVER_MIGRATION.md` |
 | 自动部署 | `.github/workflows/sync-and-deploy.yml` |
 
 ## 4. 验证命令
@@ -62,45 +63,31 @@ py -3 preview.py --port 4199 --no-browser
 # 浏览器打开 http://127.0.0.1:4199/
 ```
 
-浏览器检查：
-
-- 15 场景逐场：镜头、卡片、符号、路线生长、退出恢复；
-- 23 步逐条：标记、路线、侧栏、相机；
-- 公网：https://sidu-chishui-cesium.netlify.app
-- 无控制台错误；页面无 `.cesium-viewer-bottom` / `.map-credit` / `.scene-fade` 可见元素。
-
-自动部署验证：
-
-```bash
-git push origin master
-# 或 GitHub Actions 手动 workflow_dispatch
-```
-
-- Gitee：`origin https://gitee.com/li-longzhou/sidu-chishui-cesium.git`
-- GitHub：`github https://github.com/Ll1z/sidu-chishui-cesium.git`
-- 两个 Actions Secret：`NETLIFY_AUTH_TOKEN`、`SYNC_TOKEN`（后者需 `repo` + `workflow` 权限）。
+- 15 场景逐场：字幕、镜头、符号、路线生长、S07 沙盘、退出恢复。
+- 23 步逐条：标记、路线、侧栏、相机。
+- 控制台 0 错误；`.cesium-viewer-bottom` / `.map-credit` / `.scene-fade` 不可见；`manualCamera` 手自动切换正常。
+- 自动部署验证：`git push origin master`，或 GitHub Actions 手动 `workflow_dispatch`。
 
 ## 5. 上下文压缩风险与规避
 
 **原则：仓库文档和 git 是持久真相源，对话摘要不是。**
 
-1. 每次阶段性完成后更新 `PROJECT_STATUS.md`；跨天/换设备前更新本 `HANDOFF.md`。本会话已完成 P1 收尾并写入本文件。
-2. 若上下文被压缩或换新会话：
-   - 先读 `AGENTS.md` → `PROJECT_STATUS.md` → 本文件 → `README.md`；
-   - 再执行 `git log --oneline -10`、`git status`、`git remote -v`，核对当前 HEAD 与线上 Netlify message 是否一致；
-   - 实际运行 `npm run build` 并打开页面验证，不凭摘要判断“已经完成”。
-3. 不把 token/密码写进仓库或聊天摘要：现有 token 只在 GitHub Secrets / 本机 Netlify CLI 凭据里；需要新建时由用户提供临时 PAT，用完撤销。
-4. 本机 `.tmp/` 有截图和浏览器回归脚本（如 `p1-test.mjs`、`scene-all.mjs`、`allsteps.mjs`、`u1-test.mjs`），属于本机临时产物，不随仓库分发；其他设备可按 `PROJECT_STATUS.md` 的验证清单重新检查。
-5. 任何新改动若涉及史实（日期、地点、部队、路线），先查公开史料再改；新增视觉/镜头仅作示意，UI 与文档必须明确标注。
+1. 每次阶段性完成后更新 `PROJECT_STATUS.md` / `HANDOFF.md`；当前部分旧条目可能待同步。
+2. 新会话先读 `AGENTS.md` → `HANDOFF.md` → `README.md`，再 `git log --oneline -10`、`git status`、`git remote -v`。
+3. 实际运行 `npm run build` 并打开页面验证，不凭摘要判断完成。
+4. token 只在 GitHub Secrets / 本机凭据；不要写进仓库或聊天摘要。
+5. `.tmp/` 是本机临时产物（截图、回归脚本、日志），不随仓库分发。
+6. 史实优先：新增视觉/镜头仅作示意，必须标注；不改历史日期/部队/路线/战果。
 
 ## 6. 最近关键提交
 
 ```text
-0d809bd feat: 完成 P1 场景增强剩余项
-be30584 feat: 无黑屏相机跟随转场、镜头缓动与水印移除
-1e789cb feat: P1 场景增强——符号系统、多镜头与生长同步
-51cb466 docs: 记录 P1 场景增强与部署验证
-9dac643 docs: 完善自动部署与 SYNC_TOKEN 说明
+（当前）定版观影、FABDEM 外围瓦片、S07 渡河沙盘、行军箭头
+（合并）origin/master: 93a5986 docs: 增加 SSH 静态站点迁移、验收与回滚指南
+23631ff feat: 接入 FABDEM 核心区高程与平滑军事地形图
+7d3a82d feat: add S07 miniature sand-table POC（已由 river-table.js 定版替代）
+425265a fix: harden FABDEM asset copy on Node 25 and sync docs
+5faecc4 feat: 场景演示接入定版旁白并支持随时开关
 ```
 
-最新提交以 `git log --oneline -5` 为准。
+最新提交以 `git log --oneline -8` 为准。

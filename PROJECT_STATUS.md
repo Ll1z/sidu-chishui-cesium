@@ -1,10 +1,12 @@
 # 项目现状与后续计划
 
-> 文档基线：`master` @ `0d809bd`（P1 收尾提交）
-> 更新时间：2026-12-15
+> 文档基线：`master` @ 2026-12-18（定版观影 + FABDEM 外围瓦片 + S07 渡河沙盘）
+> 更新时间：2026-12-18
 > 仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 在线演示：<https://sidu-chishui-cesium.netlify.app>
 > 项目记忆/agent 上手：见 [AGENTS.md](AGENTS.md)
+
+> 当前状态提示（2026-12-18）：本文件正文中较早的 P1 记录可能有滞后，**最新实现与验证以 [HANDOFF.md](HANDOFF.md)、[AGENTS.md](AGENTS.md)、[README.md](README.md) 和代码为准**。本轮主要变更：封面「观看演示 03:34」与定版观影界面（`chapter/place/heading`、`cues` 字幕、`shots` 镜头）；`src/cesium/director.js` 按时间码直接取景，手动拖拽后可用「返回导演镜头」恢复；S07 改用 `src/cesium/river-table.js` 的 `S07Stage` 渡河沙盘（旧 `s07-stage.js` POC 已移除）；FABDEM 增加 13 块外围 3 角秒瓦片；新增屏幕空间行军箭头覆盖层 `march-overlay.js`；构建改用 Gitee 的 Node 25 兼容显式递归复制方案。合并后已执行 `npm run build` 通过；完整浏览器回归待重跑。
 
 ## 1. 一句话现状
 
