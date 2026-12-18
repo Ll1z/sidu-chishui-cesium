@@ -8,3 +8,4 @@ dist/
 *.log
 .DS_Store
 .vite/
+public/terrain/*_FABDEM_*.tif

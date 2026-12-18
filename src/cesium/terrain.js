@@ -10,14 +10,22 @@ export async function loadTerrain() {
     return response;
   }
   const catalog = await (await read("catalog.json")).json();
-  const grids = await Promise.all(
-    catalog.map(async (descriptor) => ({
-      ...descriptor,
-      samples: new Int16Array(
-        await (await read(descriptor.name + ".bin")).arrayBuffer(),
-      ),
-    })),
-  );
+  const grids = await Promise.all(catalog.map(async (descriptor) => {
+    const { name, w, h, encoding } = descriptor;
+    const response = await read(name + ".bin");
+    const delta = encoding === "gzip-delta16";
+    const data = delta
+      ? new Response(response.body.pipeThrough(new DecompressionStream("gzip")))
+      : response;
+    const samples = new Int16Array(await data.arrayBuffer());
+    if (samples.length !== w * h) throw new Error(name + " 高程栅格尺寸不符");
+    if (delta) {
+      for (let row = 0; row < h; row++)
+        for (let i = row * w + 1; i < (row + 1) * w; i++)
+          samples[i] += samples[i - 1];
+    }
+    return { ...descriptor, samples };
+  }));
   grids.reverse();
   function elevation(longitude, latitude, candidates = grids) {
     for (const { box, w, h, samples } of candidates) {
@@ -74,5 +82,12 @@ export async function loadTerrain() {
       return result;
     },
   });
-  return { provider, elevation };
+  // TIFF 的坐标是像元中心，纹理范围需外扩半个像元。
+  const relief = catalog.filter(d => d.relief).map(({ box, w, h, relief }) => {
+    const [west, south, east, north] = box;
+    const dx = (east - west) / (2 * (w - 1));
+    const dy = (north - south) / (2 * (h - 1));
+    return { src: relief, bounds: [[south - dy, west - dx], [north + dy, east + dx]] };
+  });
+  return { provider, elevation, relief };
 }

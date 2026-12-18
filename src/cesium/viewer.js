@@ -84,9 +84,9 @@ export async function createViewer(
     await C.SingleTileImageryProvider.fromUrl(solid.toDataURL()),
   );
 
-  // 本地长征专题影像作为离线 / 关闭天地图时的回退，先加入，位于全球底图之下。
+  // 按清单从外围地貌到核心区军事地形逐层叠加。
   const localLayers = [];
-  for (const raster of rasters) {
+  for (const raster of [...rasters, ...terrain.relief]) {
     const [[south, west], [north, east]] = raster.bounds;
     const provider = await C.SingleTileImageryProvider.fromUrl(
       assetUrl("assets/" + raster.src),
@@ -95,6 +95,12 @@ export async function createViewer(
       },
     );
     localLayers.push(viewer.imageryLayers.addImageryProvider(provider));
+  }
+
+  // 总览隐藏战役地形图时，抬亮外围地貌，使其与核心区渐隐带衔接。
+  if (localLayers[0]) {
+    localLayers[0].gamma = 1.9;
+    localLayers[0].brightness = 1.12;
   }
 
   // 天地图全球影像覆盖本地影像；离线时瓦片加载失败，下层本地影像仍可见。

@@ -578,10 +578,10 @@ async function doInit(container) {
       basemapLayers.labels ||
       basemapLayers.boundaries,
   );
-  // 默认叠加现代卫星影像；行政注记与界线仍为可选现代参考层。
+  // 默认使用本地军事地形图，现代图层按需开启。
   // 离线或天地图不可用时，下层本地历史地貌底图自动兜底显示。
   const defaultBasemap = {
-    imagery: Boolean(basemapLayers.imagery),
+    imagery: false,
     labels: false,
     boundaries: false,
   };
