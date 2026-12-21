@@ -125,7 +125,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 微缩渡河沙盘多镜头、S09 多镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。**场景旁白已接入**：使用 FILE 定版的 3 分 34 秒录音，可随时开关；台词与时间码见 [NARRATION.md](NARRATION.md)。SRT 字幕文件、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
 
-S07「二郎滩：窄岸背水」使用 `src/cesium/river-table.js` 的 `S07Stage`（配合 `boats.js` 与 `public/assets/m2.glb`）在二郎滩上空搭微缩渡河沙盘：木台、地形、河面、浮桥、载货木船、码头物资、村落与松林等均为程序化几何/贴图示意，不是精确历史建筑与阵位；其余 14 场不启用该沙盘。
+S07「二郎滩：窄岸背水」使用 `src/cesium/river-table.js` 的 `S07Stage`（配合 `boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb` 与 `public/assets/m2.glb`）在二郎滩上空搭微缩渡河沙盘：地形、浮桥桥板与索具、村落等为程序化几何/贴图，载货木船、四段浮桥舟体和八名行军士兵为本地 GLB 模型，并按旁白时间码过桥、行军。全部道具与动作均为示意，不是精确历史建筑、装备或阵位；其余 14 场不启用该沙盘。
 
 场景镜头和高程按 `scenes.json` 调整，例如 `detailBase:false` 的远景场景切换到区域底图，`hideAssembly` 隐藏普通集结地域，`overview:true` 铺入四阶段 54 条红军路线做四次路线总览。
 
@@ -206,7 +206,7 @@ src/
     march-overlay.js       屏幕空间行军箭头覆盖层（沿原始路线方向绘制）
     director.js            导演镜头：cues/shots 时间码与 director 取景
     river-table.js         S07 二郎滩渡河微缩沙盘（S07Stage）
-    boats.js               沙盘木船、码头物资等程序化几何
+    boats.js               沙盘载货木船（assets/naval/fishboat-*.glb）、码头物资等
     marker-icons.js        战役节点 SVG 预渲染为 canvas 纹理
     layers.js              图层分类、配色、图例
   styles/
@@ -258,7 +258,7 @@ preview.py                 零依赖静态预览脚本（服务 dist）
 | 分步推演步骤、相机、节点、史料 | `public/data/operations.json` |
 | 15 场景镜头、字幕时间码、高程、场景标注 | `public/data/scenes.json`（`cues` / `shots`） |
 | 导演镜头求值与手动接管 | `src/cesium/director.js`、`src/stores/battle-map.js`（`manualCamera`） |
-| S07 渡河沙盘 | `src/cesium/river-table.js`、`src/cesium/boats.js`、`public/assets/m2.glb` |
+| S07 渡河沙盘 | `src/cesium/river-table.js`、`src/cesium/boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb`、`public/assets/m2.glb` |
 | 场景卡/场景控制台 | `src/components/SceneIntro.vue`、`ScenePlayer.vue` |
 | 场景模式状态、自动播放 | `src/stores/battle-map.js` |
 | 场景标注/路线总览 | `src/cesium/battle-scene.js` 的 `setSceneOverlays`、`setOverview` |

@@ -81,7 +81,7 @@ src/cesium/
   march-overlay.js         屏幕空间行军箭头覆盖层（按原始路线方向绘制）
   director.js              导演镜头：cues/shots 时间码与 directShot 取景
   river-table.js           S07 二郎滩渡河微缩沙盘（S07Stage：show/hide/update/dispose）
-  boats.js                 S07 沙盘木船、码头物资等程序化几何
+  boats.js                 S07 沙盘载货木船（assets/naval/fishboat-*.glb）、码头物资等
   data.js                  campaign 清单与数据加载
   loader.js / terrain.js   资源与地形
   layers.js                图层定义、类别、路线样式
@@ -89,7 +89,7 @@ src/cesium/
   marker-icons.js          SVG 图标 → canvas 纹理
   tianditu.js              天地图（现代卫星影像默认关闭，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
-public/assets/             底图、FABDEM 晕渲（fabdem-core / extent-N*E*）、图标、m2.glb、旁白音频（audio/）等
+public/assets/             底图、FABDEM 晕渲、图标、m2.glb、soldier-1935.glb、naval/*.glb、旁白音频（audio/）等
 public/terrain/            Cesium 地形/瓦片资源；fabdem-core.bin 与 extent-N*E*.bin 为 gzip 差分 Int16 高程
 public/vendor/Cesium/      1.130.1 运行库
 scripts/                   build_fabdem.py / build_extent.py / fabdem_style.py / build_m2.py（本地重建脚本）
@@ -159,7 +159,7 @@ README.md                  详细功能与视觉说明
 - 场景图标（渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
 - 定版观影字段：`chapter`、`place`、`heading` 用于左上角片头（SceneIntro）；`cues` 为 `[{ at, text, camera? }]`，`text` 是随 `sceneElapsed` 切换的时间码字幕，可选 `camera` 驱动导演镜头。`shots` 为 `[{ at, camera }]`，存在时优先于 `cues[].camera`（当前仅 S07）。当前 15 场的镜头全部来自 `cues`/`shots`，不再由 `effects[].camera` 驱动。
 - 支持效果：`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`（`camera` 已从场景效果迁移到 cues/shots）。
-- S07 沙盘：`src/cesium/river-table.js` 的 `S07Stage` 挂在 `battle.table`（仅 S07 显示，切场/退出/销毁时隐藏或释放）；`boats.js` 提供木船、物资等程序化几何，`public/assets/m2.glb` 为沙盘内的轻量模型。全部道具为示意，并非精确历史建筑/阵位。
+- S07 沙盘：`src/cesium/river-table.js` 的 `S07Stage` 挂在 `battle.table`（仅 S07 显示，切场/退出/销毁时隐藏或释放）；`boats.js` 放入 4 艘 `assets/naval/fishboat-*.glb` 和码头物资；浮桥使用 4 段 `assets/naval/sf40-pontoon.glb`；`buildSoldiers` 异步加载 `assets/soldier-1935.glb` 的 8 名带 March 骨骼动画的行军士兵（`dispose` 时移除模型 primitive）；`public/assets/m2.glb` 为沙盘内的轻量模型。全部道具为示意，并非精确历史建筑/装备阵位。
 - `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
 - 场景标注会抑制普通地名/路线标签；`setSceneMode(true)` 负责这一点。
 - `scenes.json` 顶层 `narration`：`src`、`title`、`source`、`duration`、`enabledByDefault`、`volume`；当前旁白为 `assets/audio/narration-3m34s.mp3`（源 `FILE/配音_3分34秒.mp3`，214.07s）。15 场 `duration` 之和 214s，与音频逐镜对齐；详见 `NARRATION.md`。
@@ -278,7 +278,7 @@ npm run build
 - 界面不显示 Cesium 水印条与右下角版权行；MIT/第三方许可与地图数据署名保留在 README“许可与来源”。
 - 默认底图是基于现代高程的军事地形图，不是历史影像；历史准确性依赖路线/日期/部队/来源与历史地貌底图的对照，UI 已标注“现代卫星影像/现代行政注记”。
 - FABDEM：核心区 1 角秒（约 105.85–106.97°E、27.50–28.50°N）+ 13 块 3 角秒外围网格（约 102–108°E、26–30°N）；高程 `.bin` 为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`，服务器按普通二进制提供 `.bin`（不要加 `Content-Encoding: gzip`）。`vite.config.js` 用显式递归复制 `public/` 并跳过 `_FABDEM_*.tif(f)`（规避 Node 25 Windows 的 `fs.cpSync` 崩溃）。原始 TIFF、`terrain-study/`、模型 zip 源包不入库。
-- S07 渡河沙盘（`river-table.js`）为程序化低模示意，道具/镜头不是精确历史建筑或阵位；其它场景不使用该沙盘。场景镜头/字幕时间码属于示意，不改历史路线与旁白文本。
+- S07 渡河沙盘（`river-table.js`）为程序化几何与本地低模 GLB（木船、舟体、士兵）的示意，道具/镜头不是精确历史建筑或阵位；其它场景不使用该沙盘。场景镜头/字幕时间码属于示意，不改历史路线与旁白文本。
 - 场景旁白与场景时长、倍速、暂停、切换、页面可见性联动；自动播放受浏览器策略限制时需用户点一次“开旁白”。旁白文本与分镜以 `FILE/` 为准，详见 `NARRATION.md`；当前没有独立音量条，只有开关。
 - 场景效果是“场景内时间轴”，不是视频剪辑时间轴。
 - 无自动化测试套件；`.tmp` 下的浏览器测试脚本是本机临时产物，不随仓库分发。

@@ -1,5 +1,7 @@
+import { assetUrl } from "./assets.js";
+
 // 物件仅在二郎滩微缩沙盘中显示，不代表实测阵位。
-export function furnishBank(add, local, orient) {
+export function furnishBank(add, local, orient, riverZ) {
   const C=window.Cesium;
   const box=(x,z,y,w,d,h,material,heading=0)=>{
     const position=local(x,z,y);
@@ -12,35 +14,30 @@ export function furnishBank(add, local, orient) {
       ellipsoid:{radii:new C.Cartesian3(1.65,.88,.64),stackPartitions:8,slicePartitions:12,
         material:C.Color.fromCssColorString(color)}});
   };
-  // Narrow timber cargo boat with raised ends, ribs, cargo and a pole.
-  function boat(x,z) {
-    const row=[[-16,.15,6],[-11,3.7,4.2],[-6,4.4,3.7],[6,4.4,3.7],[12,3.5,4.5],[16,.15,6]];
-    const face=(points,color)=>add({polygon:{
-      hierarchy:new C.PolygonHierarchy(points.map(([a,b,c])=>local(x+a,z+b,c))),
-      perPositionHeight:true,arcType:C.ArcType.NONE,material:C.Color.fromCssColorString(color)
-    }});
-    for(let i=1;i<row.length;i++){
-      const [a,b,c]=row[i-1],[d,e,f]=row[i];
-      for(const side of [-1,1]){
-        face([[a,b*side,c],[d,e*side,f],[d,e*side*.64,1],[a,b*side*.64,1]],i%2?"#673922":"#79462b");
-        face([[a,b*side,c],[d,e*side,f],[d,e*side,f-.42],[a,b*side,c-.42]],"#e0aa61");
-      }
-      face([[a,b*.85,2.4],[d,e*.85,2.4],[d,-e*.85,2.4],[a,-b*.85,2.4]],"#422b1c");
-    }
-    for(const a of [-9,-5,0,5,9])box(x+a,z,3.35,.56,7,.4,"#bc8047");
-    for(let i=0;i<3;i++)for(let j=-1;j<2;j++)
-      sack(x-3.7+i*3.4,z+j*1.95,3.96,j*3,i%2?"#dbc591":"#bea77a");
-    box(x+8,z,6,.45,.45,9,"#663f27");
-    box(x-1,z-3.5,4.4,19,.35,.35,"#d5a461",-6);
+  // Boat origins are at the waterline. Keep the channel by the bridge clear.
+  for(const [id,x,offset,heading,scale] of [
+    [1,-69,23,-14,1.02], [2,55,-23,168,1.12],
+    [3,-43,-22,178,.96], [4,42,24,-21,1.18],
+  ]){
+    const position=local(x,riverZ(x)+offset,1.55);
+    add({position,orientation:orient(heading,0,0,position),
+      model:{uri:assetUrl("assets/naval/fishboat-"+id+".glb"),scale,
+        shadows:C.ShadowMode.DISABLED,allowPicking:false}});
   }
-  boat(-40,19);
-  boat(52,-12);
   // Alternating seams keep the stacked sacks legible in a low oblique view.
   for(let level=0;level<3;level++)for(let i=0;i<7-level;i++) {
     const j=i+level*.5;
     sack(-27+j*3,-68+Math.sin(j*.6)*2,.55+level*.93, -18*Math.cos(j*.6),
       (i+level)%2?"#afa077":"#c1ae82");
   }
-  for(const end of [-1,1])for(let i=0;i<9;i++)
-    box(0,end*(56+i*1.65),6-i*.64,6.45,1.72,.64,i%2?"#935c36":"#c1864b");
+  // Timber trestles carry both approach spans clear of the hulls.
+  for(const z of [-54,-42,53]){
+    for(const x of [-2.36,2.36]) box(x,z,2.55,.88,1.1,5.5,"#503828");
+    box(0,z,5.54,7.1,1.35,.8,"#805534");
+  }
+  for(const end of [-1,1])for(let i=0;i<9;i++){
+    const z=end*(56+i*1.65),height=6-i*.64;
+    box(0,z,height,6.45,1.72,.64,i%2?"#935c36":"#ad7745");
+    for(const x of [-2.42,2.42])box(x,z,(height-.32)/2,.59,1.65,height-.32,"#654127");
+  }
 }

@@ -385,7 +385,7 @@ export class S07Stage {
 
     // 6. 浮桥：四只木船 + 四段桥板 + 木桩与绳索，按时间出现
     this.buildBridge(add);
-    furnishBank(add, local, orient);
+    furnishBank(add, local, orient, riverZ);
     // Temporary display prop behind the sacks, not a historical equipment identification.
     const emplacement = local(-19, -71, 1.25);
     add({
@@ -636,38 +636,22 @@ export class S07Stage {
       entity.show = false;
       return entity;
     };
-    const boatZs = [-48, -16, 16, 48];
-    for (let i = 0; i < 4; i += 1) {
+    // Four unarmed SF-40 sections are illustrative pontoons, not historical vessels.
+    // The long axes follow the channel. Each 13.34 m beam spans 19.74 table units.
+    const pontoon = assetUrl("assets/naval/sf40-pontoon.glb");
+    for (const [i,z] of [-26,-5,16,37].entries()) {
       const state = {
-        x: 0,
-        z: boatZs[i],
-        y: 3.4,
-        currentY: 3.4 + 10,
-        visible: false,
-        appearAt: 1700 + i * 420,
-        drop: 10,
-        dropDur: 520,
+        x: 0, z, y: 1.58, currentY: 1.58, visible: false,
+        appearAt: 750 + i * 450, approach: i % 2 ? -10 : 11, drop: 0, dropDur: 1080,
       };
-      const hull = dynamic(
-        {
-          ellipsoid: {
-            radii: new C.Cartesian3(8.8, 3.1, 1.7),
-            material: css("#683e26"),
-          },
-        },
-        state,
-      );
-      const inner = dynamic(
-        {
-          box: {
-            dimensions: new C.Cartesian3(12.5, 4.8, 0.6),
-            material: css("#3e2c1d"),
-          },
-        },
-        state,
-        1.1,
-      );
-      this.pieces.push({ entities: [hull, inner], state });
+      const hull = dynamic({
+        orientation: orient(0,0,0,local(0,z,1.58)),
+        model: {uri:pontoon,scale:1.48,shadows:C.ShadowMode.DISABLED},
+      },state);
+      const bearers = [-2.35,2.35].map(x=>dynamic({
+        box:{dimensions:new C.Cartesian3(.85,19,2.9),material:css("#68442c")},
+      },state,2.92,x));
+      this.pieces.push({entities:[hull,...bearers], state});
     }
     // 桥板四段
     for (let i = 0; i < 4; i += 1) {
@@ -675,10 +659,10 @@ export class S07Stage {
         x: 0,
         z: -42 + i * 28,
         y: deckY,
-        currentY: deckY + 15,
+        currentY: deckY + 3,
         visible: false,
         appearAt: 2500 + i * 360,
-        drop: 15,
+        drop: 3,
         dropDur: 480,
       };
       const deck = dynamic(
@@ -717,10 +701,11 @@ export class S07Stage {
     }
     // 木桩与绳索
     this.bridgeFittings = [];
+    const railHeight = z => 11 - Math.max(0, Math.abs(z)-56)*.39;
     for (const x of [-3.2, 3.2]) {
-      for (const z of [-69, -46, -23, 0, 23, 46, 69]) {
+      for (const z of [-68, -56, -35, -14, 7, 28, 49, 56, 68]) {
         const post = add({
-          position: local(x, z, 8.2),
+          position: local(x, z, railHeight(z)-2.8),
           cylinder: {
             length: 5.6,
             topRadius: 0.24,
@@ -735,13 +720,8 @@ export class S07Stage {
       const rope = add({
         position: local(x, 0, 11),
         polyline: {
-          positions: [
-            local(x, -70, 11),
-            local(x * 0.96, -34, 10.2),
-            local(x * 0.96, 0, 10.4),
-            local(x * 0.96, 34, 10.2),
-            local(x, 70, 11),
-          ],
+          positions: [-68,-56,-35,-14,7,28,49,56,68].map(z=>local(x,z,railHeight(z))),
+          arcType: C.ArcType.NONE,
           width: 2.2,
           material: css("#d8c391").withAlpha(0.9),
         },
@@ -821,12 +801,14 @@ export class S07Stage {
     if (!this.active || !this.ready) return;
     const t = Math.max(0, elapsed || 0);
 
-    // 浮桥部件：下落/入水
+    // 浮桥部件：船体平移靠拢，桥板依次铺设
     for (const {state: piece, entities} of this.pieces) {
       const localTime = t - piece.appearAt;
       const show = localTime >= 0;
       const p = clamp01(localTime / piece.dropDur);
-      piece.currentY = piece.y + piece.drop * (1 - smooth(p));
+      const remaining = 1 - smooth(p);
+      if (piece.approach) piece.x = piece.approach * remaining;
+      piece.currentY = piece.y + piece.drop * remaining;
       piece.visible = show;
       for (const entity of entities) entity.show = show;
     }

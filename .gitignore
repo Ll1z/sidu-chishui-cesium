@@ -14,3 +14,4 @@ scripts/__pycache__/
 # 仅供本地重建/研究的源数据，不随仓库分发
 /terrain-study/
 /stationary_browning_m2.zip
+/deploy-*.cmd

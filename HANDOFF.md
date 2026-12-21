@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-18（定版观影 + FABDEM 外围瓦片 + S07 渡河沙盘）
+> 更新时间：2026-12-21（S07 木船、浮桥舟体与骨骼士兵模型更新）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -14,7 +14,7 @@
   - `SceneIntro.vue` 改为 `.film-overlay`：`chapter / place / heading` 片头、数据条、`cues[].text` 时间码字幕；`ScenePlayer.vue` 显示已播/总时间码和按场景时长加权的 15 段进度。
   - `src/cesium/director.js` 按 `sceneElapsed` 直接求值镜头：一般场景取 `cues[].camera`，S07 优先取 `shots[]`。镜头在 `at` 前 `min(3600, at*0.7)` ms 内缓动。切场不再长飞行/不盖黑幕。
   - 用户拖拽/滚轮/缩放会设置 `manualCamera`，暂停导演镜头；「返回导演镜头」或 ⌖ 恢复当前时点机位。旁白、暂停、倍速、跳场仍按 `sceneElapsed` 对齐。
-- S07 二郎滩：`src/cesium/river-table.js` 的 `S07Stage`（挂 `battle.table`，配 `boats.js` 与 `public/assets/m2.glb`）搭建微缩渡河沙盘：木台、地形、河面、浮桥、载货木船、码头物资、村落、松林等；仅 S07 显示，切场/退出/销毁时隐藏或释放。低模示意，不是精确历史建筑/阵位。原 12-17 的 `s07-stage.js` POC 已被该实现替代并删除。
+- S07 二郎滩：`src/cesium/river-table.js` 的 `S07Stage`（挂 `battle.table`，配 `boats.js`、`public/assets/naval/*.glb`、`soldier-1935.glb` 与 `m2.glb`）搭建微缩渡河沙盘：载货木船（fishboat-1..4）、SF-40 浮桥舟体（4 段）、8 名带 March 骨骼动画的行军士兵、码头物资、村落、松林、木台与地形；仅 S07 显示，切场/退出/销毁时隐藏或释放。低模及程序化几何示意，不是精确历史建筑、装备或阵位。原 12-17 的 `s07-stage.js` POC 已被该实现替代并删除。
 - 底图：默认本地军事地形图（区域/战役地形 + `chishui-relief.webp` + FABDEM 晕渲）；天地图卫星 `img_w`、注记 `cva_w`、省界 `ibo_w` 默认关闭。
 - FABDEM（2026-12-18 扩展）：核心区 1 角秒约 105.85–106.97°E、27.50–28.50°N；外围 13 块 3 角秒 `extent-N*E*` 网格覆盖约 102–108°E、26–30°N。高程为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`；服务器把 `.bin` 当普通二进制提供，不要加 `Content-Encoding: gzip`。重建脚本 `scripts/build_fabdem.py`（调用 `build_extent.py`、`fabdem_style.py`），原始 TIFF 本地放 `public/terrain/` 并被 `.gitignore` 排除。
 - 行军箭头：`march-overlay.js` 屏幕空间覆盖层按原始路线方向绘制；路线生长期间隐藏箭头，生长完成后出现（`route-animation.js` 同步调整）。
@@ -22,7 +22,7 @@
 - 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。
 - 场景旁白：FILE 定版 3:34 录音，默认开启；`M` 或底部按钮开关。自动连播保持旁白连续，手动切场按该场起点对齐；自动播放被拦截时置 `narrationBlocked`，点「开旁白」重试。详见 `NARRATION.md`。
-- 本轮验证：合并后 `npm run build` 通过（Vite 7，39 modules），`dist/` 含 `terrain/fabdem-core.bin`、`terrain/extent-*.bin`、`assets/m2.glb`，不含原始 FABDEM TIFF。较早版本做过 15 场景/23 步本机浏览器回归；定版观影、S07 沙盘、箭头覆盖层合并后尚未重新做完整浏览器回归。
+- 本轮验证：2026-12-21 更新后 `npm run build` 通过（Vite 7，39 modules），`dist/` 含 `terrain/fabdem-core.bin`、`terrain/extent-*.bin`、`assets/m2.glb`、`assets/soldier-1935.glb`、`assets/naval/*.glb`，不含原始 FABDEM TIFF。较早版本做过 15 场景/23 步本机浏览器回归；最新模型改动后尚未重新做完整浏览器回归。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
 
@@ -46,7 +46,7 @@
 | 场景状态/时钟 | `src/stores/battle-map.js`（`loadScene` / `applyScene` / `sceneTick` / `manualCamera`） |
 | 导演镜头 | `src/cesium/director.js`（`shotAt` / `directShot`） |
 | 场景 UI | `src/components/SceneIntro.vue`、`ScenePlayer.vue`、`CoverView.vue`、`styles/film.css` |
-| S07 渡河沙盘 | `src/cesium/river-table.js`（`S07Stage`）、`src/cesium/boats.js`、`public/assets/m2.glb` |
+| S07 渡河沙盘 | `src/cesium/river-table.js`（`S07Stage`）、`src/cesium/boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb`、`public/assets/m2.glb` |
 | 行军箭头 | `src/cesium/march-overlay.js`、`src/cesium/route-animation.js` |
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js` |
 | FABDEM 地形 | `src/cesium/terrain.js`、`public/terrain/catalog.json`、`scripts/build_fabdem.py`、`scripts/build_extent.py`、`scripts/fabdem_style.py` |
