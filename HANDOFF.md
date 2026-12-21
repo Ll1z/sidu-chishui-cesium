@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-21（S07 木船、浮桥舟体与骨骼士兵模型更新）
+> 更新时间：2026-12-21（部队番号徽章与行军插画更新）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -18,6 +18,7 @@
 - 底图：默认本地军事地形图（区域/战役地形 + `chishui-relief.webp` + FABDEM 晕渲）；天地图卫星 `img_w`、注记 `cva_w`、省界 `ibo_w` 默认关闭。
 - FABDEM（2026-12-18 扩展）：核心区 1 角秒约 105.85–106.97°E、27.50–28.50°N；外围 13 块 3 角秒 `extent-N*E*` 网格覆盖约 102–108°E、26–30°N。高程为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`；服务器把 `.bin` 当普通二进制提供，不要加 `Content-Encoding: gzip`。重建脚本 `scripts/build_fabdem.py`（调用 `build_extent.py`、`fabdem_style.py`），原始 TIFF 本地放 `public/terrain/` 并被 `.gitignore` 排除。
 - 行军箭头：`march-overlay.js` 屏幕空间覆盖层按原始路线方向绘制；路线生长期间隐藏箭头，生长完成后出现（`route-animation.js` 同步调整）。
+- 行军部队插画（2026-12-21 晚）：新增 `src/cesium/unit-art.js` 与 `public/assets/insignia/` 50 张 PNG。`unitIds()` 把原始要素别名映射为红军一/三/五/九军团、军委纵队和国民党军川/湘/黔/滇/中央军；`placeUnits()` 绘制行进队列、番号徽章和旗标，`march.pickBadge()` 可点击定位对应要素，`march.clock` 随推演/场景时钟同步。`?pieces=0` 可关闭行进插画。徽章与队列均为画面示意，不改原始 GeoJSON 属性。
 - 构建：已采用 Gitee `master` 的 Node 25 兼容修复——`vite.config.js` 显式递归复制 `public/`、跳过 `_FABDEM_*.tif(f)`，不再用会崩溃的 `fs.cpSync`；`public/terrain/catalog.json` 仍是运行时清单。
 - 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。

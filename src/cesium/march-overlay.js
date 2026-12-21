@@ -1,7 +1,8 @@
+import {UnitArt, unitIds, placeUnits} from "./unit-art.js";
 // Screen-space tactical map. Coordinates and route order always come from the stage.
 const C = window.Cesium;
 const distance = (a,b) => Math.hypot(b.x-a.x,b.y-a.y);
-const mix = (a,b,k) => ({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
+const mix = (a,b,k) => ({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,t:a.t+(b.t-a.t)*k});
 const colors = ["#af2b20","#985406","#11618b","#763970"];
 
 function simplify(p, tolerance) {
@@ -38,8 +39,7 @@ function sample(p,s) {
   return mix(a,b,(s-a.s)/(b.s-a.s||1));
 }
 
-function curve(points,local) {
-  const p=simplify(points,local?10:3);
+function curve(p,level) {
   const out=[{...p[0],s:0}];
   function push(q) {
     const last=out.at(-1), d=distance(q,last);
@@ -47,7 +47,7 @@ function curve(points,local) {
   }
   for(let i=1;i<p.length-1;i++) {
     const a=p[i-1],b=p[i],c=p[i+1];
-    const radius=Math.min(local?66:24,distance(a,b)*.48,distance(b,c)*.48);
+    const radius=Math.min(24+42*level,distance(a,b)*.48,distance(b,c)*.48);
     const u=mix(b,a,radius/(distance(a,b)||1)),v=mix(b,c,radius/(distance(b,c)||1));
     push(u);
     for(let j=1;j<=10;j++) {
@@ -56,6 +56,7 @@ function curve(points,local) {
     }
   }
   push(p.at(-1));
+  out.at(-1).t=p.at(-1).t;
   return out;
 }
 
@@ -99,8 +100,15 @@ function glyph(p,end,width,tip,tail) {
 
 export class MarchOverlay {
   constructor(battle) {
+    this.started=performance.now();
     this.battle=battle;
     const scene=this.scene=battle.viewer.scene;
+    this.badgeHits=[];
+    this.art=new UnitArt(()=>{
+      if (scene.isDestroyed()) return;
+      this.dirty=true;
+      scene.requestRender();
+    });
     this.routes=[];this.overview=[];this.active=null;
     this.canvas=document.createElement("canvas");
     this.canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
@@ -109,7 +117,7 @@ export class MarchOverlay {
     this.ctx=this.canvas.getContext("2d");
     scene.postRender.addEventListener(()=>this.draw());
   }
-  clear(){this.routes=[];this.dirty=true;this.hits=[];}
+  clear(){this.badgeHits=[];this.routes=[];this.dirty=true;this.hits=[];}
   add(feature,category,line,stage=null){
     if(line.length<2)return;
     const vertices=line.map(([x,y])=>[x,y,this.battle.elevation(x,y)]);
@@ -119,8 +127,38 @@ export class MarchOverlay {
       const h=vertices[0][2]*(1-t)+vertices.at(-1)[2]*t;
       return [x,y,h*.9+z*.1];
     });
-    (stage===null?this.routes:this.overview).push({feature,category,anchors,stage});
+    const stops=[0], ids=unitIds(feature.properties,category);
+    for(let i=1;i<line.length;i++){
+      const [x,y]=line[i], [u,v]=line[i-1];
+      stops.push(stops[i-1]+Math.hypot((x-u)*Math.cos(y*Math.PI/180),y-v));
+    }
+    const total=stops.at(-1);
+    if(!total)return;
+    // Select vertices once in geographic space. Zoom must not change the
+    // segments used to interpolate the piece's distance along the route.
+    const verticesKept=simplify(anchors.map(([lon,lat],i)=>({
+      x:lon*.88,y:lat,i
+    })),stage===null?0.00065:0.004);
+    if(stage===null && this.art.pieces)for(const id of ids){
+      this.art.get("T",id);
+      this.art.get("C",id);
+    }
+    (stage===null?this.routes:this.overview).push({feature,category,stage,ids,
+      anchors:verticesKept.map(v=>anchors[v.i]),
+      stops:verticesKept.map(v=>stops[v.i]/total),
+      destination:line.at(-1).slice(0,2).join(","), offsets:new Map()});
     this.dirty=true;
+  }
+  pickBadge({x,y}){
+    let closest=Infinity,feature;
+    for(const b of this.badgeHits){
+      const dx=Math.abs(x-b.x)/b.r, dy=Math.abs(y-b.y)/b.t;
+      if(dx<=1 && dy<=1 && dx*dx+dy*dy<=closest){
+        closest=dx*dx+dy*dy;
+        feature=b.feature;
+      }
+    }
+    return feature;
   }
   pick({x,y}){
     const ctx=this.ctx;
@@ -142,7 +180,16 @@ export class MarchOverlay {
     const progress=(!wide && battle.animation.moving && battle.revealActive &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches)
       ? Math.min(1,battle.revealElapsed/1550) : 1;
-    const stamp=[w,h,scale,zoom,this.active,progress,battle.sceneMode,
+    // Keep the map clock independent of the number of visible, clipped segments.
+    const [elapsed,duration,running]=this.clock?.() ?? [9000,9000,false];
+    const animate=this.art.pieces && battle.animation.moving && !wide
+      && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const phase=animate?Math.min(1,elapsed/Math.min(6300,duration*.88)):1;
+    const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+    const travel=smooth((phase-.055)/.835);
+    this.turn=1-smooth((phase-.89)/.11);
+    if(routes.length && phase<1 && running)scene.requestRender();
+    const stamp=[phase,w,h,scale,zoom,this.active,progress,battle.sceneMode,
       ...Array.from(battle.layers.values(),s=>Number(s.show))].join("|");
     if(!this.dirty && this.stamp===stamp && this.selection===battle.selected &&
       C.Matrix4.equals(this.matrix,cam.viewMatrix) && C.Matrix4.equals(this.projection,cam.frustum.projectionMatrix))return;
@@ -153,7 +200,7 @@ export class MarchOverlay {
       canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
     }
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
-    this.hits=[];
+    this.hits=[];this.badgeHits=[];
     if(!routes.length)return;
     const level=Math.max(0,Math.min(1,(90000-cam.positionCartographic.height)/56000));
     const local=!wide&&level>.4;
@@ -167,14 +214,15 @@ export class MarchOverlay {
       let prev,chunk=[];
       const flush=()=>{
         if(chunk.length>1){
-          const p=curve(chunk,local),len=p.at(-1).s;
+          const p=curve(chunk,wide?0:level),len=p.at(-1).s;
           if(len>7)parts.push({route,p,len,muted:wide&&this.active!==null&&this.active!==route.stage});
         }
         chunk=[];
       };
-      for(const v of route.world){
+      for(const [index,v] of route.world.entries()){
         const forward=C.Cartesian3.dot(C.Cartesian3.subtract(v,cam.positionWC,new C.Cartesian3()),cam.directionWC)>1;
-        const q=forward?scene.cartesianToCanvasCoordinates(v):null;
+        const projected=forward?scene.cartesianToCanvasCoordinates(v):null;
+        const q=projected&&{x:projected.x,y:projected.y,t:route.stops[index]};
         const pair=prev&&q&&clip(prev,q,w,h);
         if(pair){
           if(chunk.length&&distance(chunk.at(-1),pair[0])>1)flush();
@@ -192,7 +240,7 @@ export class MarchOverlay {
       const attack=category.includes("进攻"), retreat=category.includes("撤退");
       const width=wide?(muted?1.4:this.active===null?3:5):
         Math.min(len*.12,(red?4:3)+Math.min(w/76,17)*level*(attack?1:red?.72:.48));
-      const end=len*(red?progress:1);
+      const end=len*(red&&!this.art.pieces?progress:1);
       if(end<5)continue;
       const edge=q=>Math.min(q.x,w-q.x,q.y,h-q.y)<2;
       const tip=!muted&&end>26&&(!edge(p.at(-1))||end<len);
@@ -211,19 +259,31 @@ export class MarchOverlay {
       ctx.restore();
       if(!wide){
         this.hits.push({shaft,path,width,feature});
-        if(end>125)labels.push({p,end,ink,name:feature.properties.name||category,width});
+      }
+      // The recap compares four strategic directions, not individual units.
+      if(!wide && (route.ids.length ? this.art.pieces || end>53 : end>125)){
+        const along=t=>{
+          if(t<p[0].t-1e-8 || t>p.at(-1).t+1e-8)return null;
+          let i=1;
+          while(i<p.length-1 && p[i].t<t)i++;
+          const a=p[i-1],b=p[i];
+          return a.s+(b.s-a.s)*(t-a.t)/(b.t-a.t||1);
+        };
+        labels.push({route,p,end,ink,pos:along(travel),middle:along(.5)??end/2,name:feature.properties.name||category,ids:route.ids,feature,at:sample});
       }
     }
-    this.label(ctx,labels,w,h);
+    const blend=Math.max(0,Math.min(1,(108000-cam.positionCartographic.height)/46000));
+    this.label(ctx,labels,w,h,blend*blend*(3-2*blend));
   }
-  label(ctx,labels,w,h){
-    const names=new Set(),occupied=[];
+  label(ctx,labels,w,h,blend){
+    const occupied=[];
     const {battle,scene}=this;
     ctx.save();
-    const card=document.querySelector(".step-intro")?.getBoundingClientRect();
-    if(card) {
-      const box=this.canvas.getBoundingClientRect();
-      occupied.push([card.left-box.left-5,card.top-box.top-5,card.right-box.left+6,card.bottom-box.top+6]);
+    const box=this.canvas.getBoundingClientRect();
+    for(const node of document.querySelectorAll(".step-intro,.operation-player,.film-heading,.film-caption,.map-tools,.north,.rejoin")){
+      const card=node.getBoundingClientRect();
+      if(card.width && card.height)
+        occupied.push([card.left-box.left-5,card.top-box.top-5,card.right-box.left+6,card.bottom-box.top+6]);
     }
     ctx.globalCompositeOperation="destination-out";
     for(const {entity,position,text,category} of battle.labelEntries){
@@ -237,7 +297,7 @@ export class MarchOverlay {
     }
     for(const source of [battle.sceneOverlaySource,battle.stepMarkerSource]){
       for(const entity of source.entities.values){
-        if(!entity.position||!entity.show)continue;
+        if(!source.show||!entity.position||!entity.show)continue;
         const world=entity.position.getValue(battle.viewer.clock.currentTime);
         const q=world&&scene.cartesianToCanvasCoordinates(world);
         if(q && source.show && entity.label){
@@ -259,24 +319,10 @@ export class MarchOverlay {
         if(q && entity.billboard && source.show){
           ctx.beginPath();ctx.arc(q.x,q.y-19,18,0,Math.PI*2);ctx.fillStyle="#000";ctx.fill();
         }
-        if(q)occupied.push([q.x-65,q.y-43,q.x+65,q.y+35]);
+        if(q && entity.billboard)occupied.push([q.x-26,q.y-43,q.x+26,q.y+6]);
       }
     }
     ctx.restore();
-    ctx.font='600 '+(w<600?12:14)+'px "Microsoft YaHei",sans-serif';
-    ctx.textBaseline="middle";ctx.textAlign="center";
-    for(const {p,end,ink,name,width} of labels){
-      if(names.size>=(w<600?2:5)||names.has(name))continue;
-      const r=ctx.measureText(name).width/2+10;
-      for(const f of [.53,.35,.71,.22]){
-        const q=sample(p,end*f),x=q.x,y=q.y-width/2-19;
-        if(x<r+12||x>w-r-42||y<70||y>h-110||
-          (x<w*.37&&y<h*.35)||occupied.some(([l,t,b,d])=>x+r>l&&x-r<b&&y+17>t&&y-17<d))continue;
-        ctx.fillStyle="#fff5da";ctx.fillRect(x-r,y-12,r*2,24);
-        ctx.fillStyle=ink;ctx.fillRect(x-r,y-12,4,24);
-        ctx.fillStyle="#241f1a";ctx.fillText(name,x+2,y);
-        names.add(name);occupied.push([x-r-10,y-18,x+r+10,y+18]);break;
-      }
-    }
+    if(labels.length)placeUnits(this,labels,occupied,w,h,blend);
   }
 }

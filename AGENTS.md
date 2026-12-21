@@ -79,6 +79,7 @@ src/cesium/
   battle-scene.js          战斗场景核心：路线/面/标记/场景覆盖层/行军线预览
   route-animation.js       路线箭头动画
   march-overlay.js         屏幕空间行军箭头覆盖层（按原始路线方向绘制）
+  unit-art.js              行军部队插画/番号徽章：unitIds()、UnitArt、placeUnits()
   director.js              导演镜头：cues/shots 时间码与 directShot 取景
   river-table.js           S07 二郎滩渡河微缩沙盘（S07Stage：show/hide/update/dispose）
   boats.js                 S07 沙盘载货木船（assets/naval/fishboat-*.glb）、码头物资等
@@ -89,7 +90,7 @@ src/cesium/
   marker-icons.js          SVG 图标 → canvas 纹理
   tianditu.js              天地图（现代卫星影像默认关闭，注记/界线可选）
 public/data/               campaign.json / operations.json / scenes.json / GeoJSON
-public/assets/             底图、FABDEM 晕渲、图标、m2.glb、soldier-1935.glb、naval/*.glb、旁白音频（audio/）等
+public/assets/             底图、FABDEM 晕渲、图标、m2.glb、soldier-1935.glb、naval/*.glb、insignia/*.png、旁白音频（audio/）等
 public/terrain/            Cesium 地形/瓦片资源；fabdem-core.bin 与 extent-N*E*.bin 为 gzip 差分 Int16 高程
 public/vendor/Cesium/      1.130.1 运行库
 scripts/                   build_fabdem.py / build_extent.py / fabdem_style.py / build_m2.py（本地重建脚本）
@@ -221,6 +222,7 @@ README.md                  详细功能与视觉说明
   - `revealPaused` 由 store 在 `loadingMap`、页面隐藏或场景暂停时置位；`battle.animation.paused` 同步暂停。
 - 场景内多镜头由 `director.js` 读取 `cues[].camera`（一般场景）或 `shots[]`（S07）；`effects` 仍负责标签、线、面与区域的时间轴变化。
 - `march-overlay.js` 在屏幕空间绘制行军箭头（按原始路线方向、间隔与流速仅示意）；`battle.march.pick(position)` 参与场景点击选中。
+- `unit-art.js` 为行军路线提供部队番号徽章与行进插画：`unitIds()` 将要素名称/类别映射为 `r1/r3/r5/r9/rHQ` 或 `bSC/bHN/bGZ/bYN/bC`；`UnitArt` 缓存 `assets/insignia/{A,B,C,T}-*.png`；`placeUnits()` 负责徽章、旗标与行军队列避让。`march.clock` 由 store 提供，与推演/场景时钟同步；`march.pickBadge(position)` 优先选中徽章对应要素。`?pieces=0` 可关闭行进插画。
 - 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
 ### 6.4 场景转场与镜头（定版观影）

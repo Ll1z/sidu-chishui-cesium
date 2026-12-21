@@ -365,10 +365,18 @@ function resolveMarkers(markers = []) {
 }
 
 function wire(viewer, battle) {
+  if (battle.march) battle.march.clock = () => {
+    if (!state.sceneMode) {
+      const manual = !state.stepPlaying && !state.stepElapsed;
+      return [manual ? performance.now() - battle.march.started : state.stepElapsed,
+        state.stepDuration, manual || state.stepPlaying];
+    }
+    return [state.sceneElapsed, activeScene.value?.duration ?? 9000, state.scenePlaying];
+  };
   viewer.screenSpaceEventHandler.setInputAction(
     ({ position }) => {
       const picked = viewer.scene.pick(position);
-      selectFeature(battle.featureForEntity.get(picked?.id) ?? battle.march?.pick(position) ?? null);
+      selectFeature(battle.march?.pickBadge(position) ?? battle.featureForEntity.get(picked?.id) ?? battle.march?.pick(position) ?? null);
     },
     window.Cesium.ScreenSpaceEventType.LEFT_CLICK,
   );
@@ -695,6 +703,7 @@ function goStep(index, animated = true, options = {}) {
     return;
   }
   const next = Math.max(0, Math.min(index, steps.length - 1));
+  if (battle.march) battle.march.started = performance.now();
   state.stepIndex = next;
   state.stepElapsed = 0;
   state.stepPlaying = Boolean(options.keepPlaying);
