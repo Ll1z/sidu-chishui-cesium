@@ -665,35 +665,35 @@
           }
         },
         {
-          "at": 7800,
+          "at": 8100,
           "camera": {
             "lon": 106.18,
-            "lat": 28.1509,
-            "range": 231,
-            "pitch": -29,
-            "heading": -19,
-            "height": 1000
+            "lat": 28.14977,
+            "range": 62,
+            "pitch": -24,
+            "heading": -71,
+            "height": 1010
           }
         },
         {
           "at": 10800,
           "camera": {
             "lon": 106.18,
-            "lat": 28.1502,
-            "range": 367,
-            "pitch": -42,
-            "heading": 8,
-            "height": 1000
+            "lat": 28.15022,
+            "range": 71,
+            "pitch": -22,
+            "heading": -97,
+            "height": 1010
           }
         },
         {
-          "at": 13100,
+          "at": 14700,
           "camera": {
             "lon": 106.18,
-            "lat": 28.15,
-            "range": 710,
-            "pitch": -46,
-            "heading": 4,
+            "lat": 28.15038,
+            "range": 430,
+            "pitch": -45,
+            "heading": -39,
             "height": 1000
           }
         }

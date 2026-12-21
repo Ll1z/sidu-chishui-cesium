@@ -171,11 +171,15 @@ export class S07Stage {
   hide() {
     this.active = false;
     this.source.show = false;
+    for (const soldier of this.soldiers) if (soldier.model) soldier.model.show = false;
     if (this.post) this.post.enabled = false;
   }
 
   dispose() {
     this.hide();
+    this.disposed = true;
+    for (const {model} of this.soldiers)
+      if (model && !model.isDestroyed()) this.viewer.scene.primitives.remove(model);
     if (this.post) {
       this.viewer.scene.postProcessStages.remove(this.post);
       this.post = null;
@@ -392,7 +396,7 @@ export class S07Stage {
 
     // 7. 旗帜与行军队伍
     this.buildFlag(add);
-    this.buildSoldiers(add);
+    this.buildSoldiers();
 
     // 9. 舞台标注
     this.labels.pass = add({
@@ -776,125 +780,38 @@ export class S07Stage {
     }
   }
 
-  buildSoldiers(add) {
-    const uniform = css("#56616a");
-    const skin = css("#c79b78");
-    const cap = css("#47535b");
-    const pack = css("#6d5b40");
-    const rifle = css("#3c2d20");
-    const red = css("#b23a2c");
-    for (let i = 0; i < 8; i += 1) {
-      const state = { x: 0, z: 0, feet: 0, visible: false };
-      const parts = [];
-      const part = (options, dx, dy, dz) => {
-        const scale = .58;
-        dx *= scale; dy *= scale; dz *= scale;
-        const {box,ellipsoid,cylinder} = options;
-        if (box) C.Cartesian3.multiplyByScalar(box.dimensions,scale,box.dimensions);
-        if (ellipsoid) C.Cartesian3.multiplyByScalar(ellipsoid.radii,scale,ellipsoid.radii);
-        if (cylinder) for(const k of ["length","topRadius","bottomRadius"]) cylinder[k]*=scale;
-        const entity = add({
-          ...options,
-          position: new C.CallbackProperty(
-            () => local(state.x + dx, state.z + dz, state.feet + dy),
-            false,
-          ),
-        });
-        entity.show = false;
-        parts.push({ entity, dx, dy, dz });
-      };
-      // 躯干
-      part(
-        {
-          cylinder: {
-            length: 7,
-            topRadius: 1.5,
-            bottomRadius: 1.8,
-            material: uniform,
-            slices: 8,
-          },
-        },
-        0,
-        7.5,
-        0,
-      );
-      for(const side of [-1,1]){
-        part({box:{dimensions:new C.Cartesian3(1.1,1.35,4.4),material:uniform}},side*.72,2.2,side*.65);
-        part({box:{dimensions:new C.Cartesian3(1.22,1.95,.8),material:rifle}},side*.72,.4,side*.65+.24);
-        part({box:{dimensions:new C.Cartesian3(.9,1.2,5.5),material:uniform}},side*1.89,7.7,0);
-      }
-      // 头
-      part(
-        {
-          ellipsoid: {
-            radii: new C.Cartesian3(1.8, 1.9, 1.85),
-            material: skin,
-          },
-        },
-        0,
-        12.2,
-        0.15,
-      );
-      // 帽
-      part(
-        {
-          cylinder: {
-            length: 1.3,
-            topRadius: 1.95,
-            bottomRadius: 1.9,
-            material: cap,
-            slices: 8,
-          },
-        },
-        0,
-        13.2,
-        0.15,
-      );
-      // 背包
-      part(
-        {
-          box: {
-            dimensions: new C.Cartesian3(2.6, 1.5, 3.4),
-            material: pack,
-          },
-        },
-        0,
-        6.6,
-        -1.9,
-      );
-      // 红袖标/红领巾
-      part(
-        {
-          box: {
-            dimensions: new C.Cartesian3(3.4, 0.35, 0.9),
-            material: red,
-          },
-        },
-        0,
-        9.6,
-        1.2,
-      );
-      // 步枪
-      part(
-        {
-          box: {
-            dimensions: new C.Cartesian3(0.45, 0.45, 9.2),
-            material: rifle,
-          },
-          orientation: orient(0, 0, -18),
-        },
-        2.0,
-        6.4,
-        1.0,
-      );
-      this.soldiers.push({
-        state,
-        parts,
+  buildSoldiers() {
+    const scene = this.viewer.scene;
+    for (let i = 0; i < 8; i++) {
+      const soldier = {
         column: i % 2 ? 1 : -1,
-        order: Math.floor(i / 2),
-        startAt: 4700 + i * 140,
-        duration: 3300,
-      });
+        startAt: 4300 + Math.floor(i / 2) * 540 + (i % 2) * 175,
+        phase: 0, visible: false, matrix: new C.Matrix4(),
+      };
+      this.soldiers.push(soldier);
+      C.Model.fromGltfAsync({
+        url: assetUrl("assets/soldier-1935.glb"),
+        modelMatrix: C.Transforms.eastNorthUpToFixedFrame(local(0, -78, 1)),
+        scale: 4.8, shadows: C.ShadowMode.DISABLED,
+        allowPicking: false, show: false,
+      }).then(model => {
+        if (this.disposed || this.viewer.isDestroyed()) {
+          model.destroy();
+          return;
+        }
+        soldier.model = scene.primitives.add(model);
+        model.activeAnimations.animateWhilePaused = true;
+        model.readyEvent.addEventListener(() => {
+          model.activeAnimations.add({
+            name: "March", loop: C.ModelAnimationLoop.REPEAT,
+            animationTime: () => soldier.phase,
+          });
+          scene.requestRender();
+        });
+        model.modelMatrix = C.Matrix4.clone(soldier.matrix);
+        model.show = this.active && soldier.visible;
+        scene.requestRender();
+      }).catch(error => console.error("S07 soldier model", error));
     }
   }
 
@@ -923,24 +840,23 @@ export class S07Stage {
     if (this.labels.bridge) this.labels.bridge.show = t >= 4600 && t < 8600;
 
     // 行军队列：南岸集结 → 过桥 → 北岸展开
+    // Drive the position and the two-step cycle from narration time, even on seek.
     for (const soldier of this.soldiers) {
-      const localTime = t - soldier.startAt;
-      const active = localTime >= 0;
-      const progress = clamp01(localTime / soldier.duration);
-      const z = -112 + progress * 242 + soldier.order * 2.2;
-      const x =
-        soldier.column * 1.35 + Math.sin(progress * Math.PI * 2 + soldier.order) * 0.25;
-      const onBridge = Math.abs(z) < 71;
-      const baseY = onBridge ? Math.max(1.35, 6.55 - Math.max(0, Math.abs(z)-56)*.39) : 1.35;
-      const bob = onBridge
-        ? Math.abs(Math.sin((t + soldier.order * 90) / 220)) * 0.35
-        : Math.abs(Math.sin((t + soldier.order * 90) / 260)) * 0.4;
-      const feet = baseY + bob;
-      soldier.state.x = x;
-      soldier.state.z = z;
-      soldier.state.feet = feet;
-      soldier.state.visible = active;
-      for (const part of soldier.parts) part.entity.show = active;
+      const seconds = (t - soldier.startAt) / 1000;
+      const distance = Math.max(0, seconds) * 18;
+      const z = -78 + distance;
+      const x = soldier.column * 1.35;
+      const y = Math.max(.12, 6.53 - Math.max(0, Math.abs(z) - 56) * .41);
+      soldier.phase = (distance / 8.6 + (soldier.column > 0 ? .08 : 0)) % 1;
+      soldier.visible = seconds >= 0;
+      const position = local(x, z, y);
+      C.Transforms.headingPitchRollToFixedFrame(position,
+        new C.HeadingPitchRoll(-Math.PI / 2, 0, 0),
+        C.Ellipsoid.WGS84, C.Transforms.eastNorthUpToFixedFrame, soldier.matrix);
+      if (soldier.model) {
+        C.Matrix4.clone(soldier.matrix, soldier.model.modelMatrix);
+        soldier.model.show = this.active && soldier.visible;
+      }
     }
   }
 }
