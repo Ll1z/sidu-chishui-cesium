@@ -81,6 +81,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 - 场景模式使用电影化覆盖层：`chapter / place / heading` 显示在左上，时间码字幕取自 `cues[].text`，底部显示总时间码和按场景时长加权的 15 段进度条；地图仍可拖拽、缩放。
 - 镜头由 `src/cesium/director.js` 按 `sceneElapsed` 直接求值：一般场景用 `cues[].camera`，S07 用 `shots[]`（优先于 cues）做多镜头。镜头会在目标时间点前按与上一 cue 的间隔过渡（间隔的 65%，最长 3.2 秒），随暂停、倍速与跳场保持对齐；部分场景可用 `orbit`（`degrees / pitchDelta / rangeScale`）做缓慢环绕。
+- 场景氛围：`mood` 可选 `dawn` / `night`（默认 `day`）。`setSceneMood` 会平滑调整本地地形图层的亮度、对比度、色相与背景/地球底色，并配合地图边角的晨昏渐变；当前 S05 为黎明，S09、S12 为夜间。退出场景后恢复日间；只作氛围示意，不改变地形或史料信息。
 - 拖拽或滚轮会切到手动镜头；此时点「返回导演镜头」或地图的 ⌖ 按钮，可回到当前时点的导演机位。
 
 ### 事件取景与方向标记
@@ -101,7 +102,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 ### 场景界面与数据
 - 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
-- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加标签、线、面以及 `route`。定版观影另有 `chapter`、`place`、`heading`、`cues`（`{ at, text, camera? }`，旁白字幕与镜头时间码）以及可选的 `shots`（`[{ at, camera }]`，镜头轨迹，S07 使用）。新版还可选 `routes`（本场专用的示意路线）、`dates`（覆盖步骤日期过滤）、`marchDelay`（延迟行军插画入场）、`hidePieces`（隐藏通用行军棋子）、`orbit`（缓慢环绕镜头）。
+- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加标签、线、面以及 `route`。定版观影另有 `chapter`、`place`、`heading`、`cues`（`{ at, text, camera? }`，旁白字幕与镜头时间码）以及可选的 `shots`（`[{ at, camera }]`，镜头轨迹，S07 使用）。新版还可选 `routes`（本场专用的示意路线）、`dates`（覆盖步骤日期过滤）、`marchDelay`（延迟行军插画入场）、`hidePieces`（隐藏通用行军棋子）、`orbit`（缓慢环绕镜头）、`mood`（`dawn` / `night` 场景氛围）。
 - `symbols` 用于场景图标：渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记等；纹理由 `src/cesium/marker-icons.js` 的 canvas 绘制生成。
 - `scenes.json` 顶层 `narration` 配置旁白：`src`（`assets/audio/narration-3m34s.mp3`）、`title`、`source`（`FILE/配音_3分34秒.mp3`）、`duration`、`enabledByDefault`、`volume`。场景总时长 214 秒与音频长度一致；详见 [NARRATION.md](NARRATION.md)。
 

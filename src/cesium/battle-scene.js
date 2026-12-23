@@ -905,6 +905,7 @@ export class BattleScene {
     this.sceneLabels.clear();
     this.sceneAreas.clear();
     this.currentSceneId = scene?.id || null;
+    this.currentMood = scene?.mood || "day";
     this.hideScenePieces = Boolean(scene?.hidePieces);
     if (!scene) {
       this.viewer.scene.requestRender();

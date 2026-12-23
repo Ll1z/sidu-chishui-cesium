@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-23（重点战役立体战术特写与行军叙事升级）
+> 更新时间：2026-12-23（场景氛围 dawn/night 调色）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -22,6 +22,7 @@
 - 立体战术特写（2026-12-23）：新增 `src/cesium/tactical-overlay.js`（`TacticalOverlay`，挂 `battle.tactical`），为 S03/S04 青杠坡、S09 娄山关、S13 鸭溪—白腊坎叠加 DEM 等高线、山脊/谷地约束、伏击/交火扇区、封锁线/突破缺口与立体棋子（复用 `soldier-1935.glb`）。`show/update/hide` 由 store 接入，只有这 4 场显示；阵地/射界/动作均为示意。
 - 行军与镜头升级：`unit-art.js` 新增通用棋子、多路纵队、图标/隐蔽/佯攻状态与更多避让；`march-overlay.js` 新增 `unit-art` 集成、路线残影（`snapshotRedRoutes`/`setGhosts`）、战术状态与 `marchDelay`。`director.js` 改为 65% span 过渡（最长 3.2s）并支持 `orbit`、`sceneBridge` 从上一场镜头接续；`loadScene` 会对连续重点场景携带 ghosts。场景新增 `routes`、`dates`、`hidePieces`、`marchDelay`、`orbit` 字段；`operations.json` 仅调整若干 steps 的观察镜头（未改路线/日期/部队/战果）。
 - 本轮验证：2026-12-23 修改后 `npm run build` 通过；最新战术特写与转场尚未在浏览器逐场回归。
+- 场景氛围（2026-12-23 晚）：`scenes.json` 新增 `mood`（S05=`dawn`，S09/S12=`night`，其余默认 day）。`viewer.js` 新增 `setSceneMood()`（850ms 平滑插值影像层亮度/对比/饱和/色相/底图与背景色，并写 `.maparea[data-mood]` 的 CSS 渐晕）；`applyScene` 调用，退出场景恢复 day；`unit-art.js` 根据 `battle.currentMood` 给夜间/晨昏行军小队换色。仅氛围示意，不改史料。
 - 构建：已采用 Gitee `master` 的 Node 25 兼容修复——`vite.config.js` 显式递归复制 `public/`、跳过 `_FABDEM_*.tif(f)`，不再用会崩溃的 `fs.cpSync`；`public/terrain/catalog.json` 仍是运行时清单。
 - 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。

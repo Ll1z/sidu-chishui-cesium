@@ -198,9 +198,12 @@ function marchUnits(overlay,items,occupied,w,h) {
   const running=overlay.running ?? false;
   const camScale=altitudeScale(overlay.camHeight);
   const nightScene=battle.sceneMode && (
+    battle.currentMood==="night" ||
+    battle.currentMood==="dawn" ||
     battle.currentSceneId==="S06" ||
     battle.currentSceneId==="S09" ||
-    battle.currentSceneId==="S10"
+    battle.currentSceneId==="S10" ||
+    battle.currentSceneId==="S12"
   );
   const small=w<650 || overlay.overview.length>0;
   const tokens=[],seen=new Set();

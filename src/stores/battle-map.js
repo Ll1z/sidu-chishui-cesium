@@ -4,7 +4,7 @@ import { directShot, shotAt } from "../cesium/director.js";
 import { computed, shallowReactive } from "vue";
 import { loadCampaign } from "../cesium/data.js";
 import { loadTerrain } from "../cesium/terrain.js";
-import { createViewer, frameStage, frameStep } from "../cesium/viewer.js";
+import { createViewer, frameStage, frameStep, setSceneMood } from "../cesium/viewer.js";
 import { BattleScene } from "../cesium/battle-scene.js";
 import { loadArrowIcons } from "../cesium/route-animation.js";
 import { loadMarkerIcons } from "../cesium/marker-icons.js";
@@ -893,6 +893,7 @@ function applyScene(index, options) {
       : null,
   );
   battle.setSceneOverlays(scene);
+  setSceneMood(viewer, scene.mood || "day");
   battle.march?.setGhosts(options.ghosts || []);
   if (scene.id === "S07") {
     battle.table ??= new S07Stage(viewer, battle);
@@ -936,6 +937,7 @@ function exitSceneMode() {
   state.battle.setSceneLayerMask([]);
   if (detailLayer) detailLayer.show = true;
   state.battle.setSceneOverlays(null);
+  setSceneMood(state.viewer, "day", 500);
   state.battle.setOverview(null);
   if ("verticalExaggeration" in state.viewer.scene)
     state.viewer.scene.verticalExaggeration = 1;

@@ -461,6 +461,7 @@
         "heading": 20
       },
       "exaggeration": 1.55,
+      "mood": "dawn",
       "caption": "二十九日凌晨，红军从土城浑溪口、蔡家沱和元厚沙沱西渡赤水，跳出土城正面的夹击。",
       "data": [],
       "labels": [
@@ -1034,6 +1035,7 @@
         "heading": 155
       },
       "exaggeration": 2.05,
+      "mood": "night",
       "caption": "娄山关卡在大娄山脊上，万峰插天，中通一线。红军夜里攀上小尖山，先占制高点，再从山脊往下压。",
       "data": [],
       "labels": [
@@ -1564,6 +1566,7 @@
         "heading": 12
       },
       "exaggeration": 1.5,
+      "mood": "night",
       "caption": "三月二十一日夜到二十二日，红军突然掉头，再回太平渡、二郎滩、九溪口。渡场熟、路线熟，敌人也想不到红军会杀回马枪。",
       "data": [],
       "labels": [

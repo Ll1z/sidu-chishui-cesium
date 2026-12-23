@@ -32,8 +32,21 @@
   background:linear-gradient(180deg,#061011df,transparent 23%,transparent 63%,#071211e8 94%,#060f10),
     radial-gradient(ellipse 50% 53% at 0 19%,#091514b8,transparent 84%);
   box-shadow:inset 0 0 100px #071b182e;
+  transition:background .85s ease, box-shadow .85s ease;
 }
-.scene-mode #map {filter:saturate(.95) contrast(1.09) brightness(.94)}
+.scene-mode .maparea[data-mood="dawn"]::after {
+  background:linear-gradient(180deg,#06101ee6,rgba(16,32,58,.16) 24%,transparent 54%,rgba(10,20,38,.45) 86%,#060d18f0),
+    radial-gradient(ellipse 62% 58% at 50% 48%,transparent 48%,rgba(8,20,42,.52) 100%);
+  box-shadow:inset 0 0 120px rgba(24,52,96,.42);
+}
+.scene-mode .maparea[data-mood="night"]::after {
+  background:linear-gradient(180deg,#030812f0,rgba(8,18,36,.18) 25%,transparent 55%,rgba(4,10,22,.56) 86%,#030710f5),
+    radial-gradient(ellipse 58% 55% at 50% 48%,transparent 44%,rgba(4,11,26,.66) 100%);
+  box-shadow:inset 0 0 140px rgba(10,26,58,.58);
+}
+.scene-mode #map {filter:saturate(.95) contrast(1.09) brightness(.94); transition:filter .85s ease}
+.scene-mode .maparea[data-mood="dawn"] #map {filter:saturate(1.04) contrast(1.1) brightness(.96)}
+.scene-mode .maparea[data-mood="night"] #map {filter:saturate(1.12) contrast(1.14) brightness(.98)}
 .scene-mode .north {top:96px;left:auto;right:var(--edge);width:35px}
 .scene-mode .map-tools {top:155px;right:var(--edge);gap:6px}
 .scene-mode .map-tools button {background:#14221eb3}

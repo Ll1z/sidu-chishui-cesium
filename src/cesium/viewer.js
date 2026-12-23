@@ -135,6 +135,151 @@ export async function createViewer(
   return { viewer, basemap, detailLayer: localLayers[1] || null };
 }
 
+const MOODS = {
+  day: {
+    brightnessMul: 1,
+    contrastMul: 1,
+    saturationMul: 1,
+    hueAdd: 0,
+    gammaMul: 1,
+    bg: [11, 18, 14],
+    globe: [129, 118, 91],
+  },
+  dawn: {
+    brightnessMul: 0.64,
+    contrastMul: 1.15,
+    saturationMul: 0.72,
+    hueAdd: 0.16,
+    gammaMul: 0.96,
+    bg: [7, 16, 28],
+    globe: [53, 73, 97],
+  },
+  night: {
+    brightnessMul: 0.42,
+    contrastMul: 1.28,
+    saturationMul: 0.54,
+    hueAdd: 0.24,
+    gammaMul: 0.94,
+    bg: [4, 9, 19],
+    globe: [27, 43, 66],
+  },
+};
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function rgbColor(a, b, t) {
+  return new C.Color(
+    lerp(a[0], b[0], t) / 255,
+    lerp(a[1], b[1], t) / 255,
+    lerp(a[2], b[2], t) / 255,
+    1,
+  );
+}
+
+function applyMoodSnapshot(viewer, cur) {
+  const { scene, imageryLayers } = viewer;
+  for (let i = 0; i < imageryLayers.length; i += 1) {
+    const layer = imageryLayers.get(i);
+    if (!layer) continue;
+    if (!layer._dayGrade) {
+      layer._dayGrade = {
+        brightness: layer.brightness ?? 1,
+        contrast: layer.contrast ?? 1,
+        saturation: layer.saturation ?? 1,
+        hue: layer.hue ?? 0,
+        gamma: layer.gamma ?? 1,
+      };
+    }
+    const base = layer._dayGrade;
+    layer.brightness = base.brightness * cur.brightnessMul;
+    layer.contrast = base.contrast * cur.contrastMul;
+    layer.saturation = base.saturation * cur.saturationMul;
+    layer.hue = base.hue + cur.hueAdd;
+    layer.gamma = base.gamma * cur.gammaMul;
+  }
+  scene.backgroundColor = rgbColor(cur.bg, cur.bg, 0);
+  scene.globe.baseColor = rgbColor(cur.globe, cur.globe, 0);
+  scene.requestRender();
+}
+
+/**
+ * 场景级氛围平滑调色（day / dawn / night）：
+ * 只对地形影像底图与背景压暗偏冷，保留行军路线、浮桥与渡口暖光的明度反差。
+ */
+export function setSceneMood(viewer, mood = "day", duration = 850) {
+  if (!viewer || viewer.isDestroyed?.()) return;
+  const key = MOODS[mood] ? mood : "day";
+  const target = MOODS[key];
+  const maparea = viewer.container?.closest?.(".maparea");
+  if (maparea) {
+    if (key === "day") delete maparea.dataset.mood;
+    else maparea.dataset.mood = key;
+  }
+
+  if (viewer._moodRaf) {
+    cancelAnimationFrame(viewer._moodRaf);
+    viewer._moodRaf = 0;
+  }
+  const from = viewer._moodState
+    ? {
+        ...viewer._moodState,
+        bg: [...viewer._moodState.bg],
+        globe: [...viewer._moodState.globe],
+      }
+    : {
+        ...MOODS.day,
+        bg: [...MOODS.day.bg],
+        globe: [...MOODS.day.globe],
+      };
+
+  const reduced =
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (duration <= 0 || reduced || typeof requestAnimationFrame !== "function") {
+    viewer._moodState = {
+      ...target,
+      bg: [...target.bg],
+      globe: [...target.globe],
+    };
+    applyMoodSnapshot(viewer, viewer._moodState);
+    return;
+  }
+
+  const started = performance.now();
+  const step = (now) => {
+    if (viewer.isDestroyed?.()) return;
+    const raw = Math.max(0, Math.min(1, (now - started) / duration));
+    const k = raw * raw * (3 - 2 * raw);
+    const cur = {
+      brightnessMul: lerp(from.brightnessMul, target.brightnessMul, k),
+      contrastMul: lerp(from.contrastMul, target.contrastMul, k),
+      saturationMul: lerp(from.saturationMul, target.saturationMul, k),
+      hueAdd: lerp(from.hueAdd, target.hueAdd, k),
+      gammaMul: lerp(from.gammaMul, target.gammaMul, k),
+      bg: [
+        lerp(from.bg[0], target.bg[0], k),
+        lerp(from.bg[1], target.bg[1], k),
+        lerp(from.bg[2], target.bg[2], k),
+      ],
+      globe: [
+        lerp(from.globe[0], target.globe[0], k),
+        lerp(from.globe[1], target.globe[1], k),
+        lerp(from.globe[2], target.globe[2], k),
+      ],
+    };
+    viewer._moodState = cur;
+    applyMoodSnapshot(viewer, cur);
+    if (raw < 1) {
+      viewer._moodRaf = requestAnimationFrame(step);
+    } else {
+      viewer._moodRaf = 0;
+    }
+  };
+  viewer._moodRaf = requestAnimationFrame(step);
+}
+
 /**
  * 按推演步骤的相机参数飞行。camera.range 是相机到目标点的距离，
  * tilted 为 false 时强制回到近正俯视。
