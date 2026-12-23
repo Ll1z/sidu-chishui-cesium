@@ -192,10 +192,10 @@
           ],
           "outcome": "红军未能速决，战场陷入被动",
           "camera": {
-            "lon": 106.22,
-            "lat": 28.33,
-            "range": 70000,
-            "pitch": -55,
+            "lon": 106.18,
+            "lat": 28.36,
+            "range": 82000,
+            "pitch": -54,
             "heading": 0
           },
           "markers": [
@@ -294,10 +294,10 @@
           ],
           "outcome": "红军脱离青杠坡，准备西渡赤水",
           "camera": {
-            "lon": 106.22,
-            "lat": 28.33,
-            "range": 80000,
-            "pitch": -55,
+            "lon": 106.18,
+            "lat": 28.36,
+            "range": 88000,
+            "pitch": -54,
             "heading": 0
           },
           "markers": [
@@ -351,10 +351,10 @@
           ],
           "outcome": "一渡成功，红军由被动转向机动",
           "camera": {
-            "lon": 106,
-            "lat": 28.28,
-            "range": 90000,
-            "pitch": -54,
+            "lon": 105.78,
+            "lat": 28.2,
+            "range": 105000,
+            "pitch": -52,
             "heading": 0
           },
           "markers": [
@@ -565,9 +565,9 @@
           ],
           "outcome": "二渡成功，红军重占黔北主动权",
           "camera": {
-            "lon": 105.9,
-            "lat": 28.1,
-            "range": 140000,
+            "lon": 105.82,
+            "lat": 28.08,
+            "range": 155000,
             "pitch": -52,
             "heading": 0
           },
@@ -1141,10 +1141,10 @@
           ],
           "outcome": "蒋介石误判红军将北渡长江",
           "camera": {
-            "lon": 106.34,
-            "lat": 27.88,
-            "range": 70000,
-            "pitch": -54,
+            "lon": 106.28,
+            "lat": 27.84,
+            "range": 92000,
+            "pitch": -53,
             "heading": 0
           },
           "markers": [
@@ -1207,9 +1207,9 @@
           ],
           "outcome": "敌军重兵被吸引到川南",
           "camera": {
-            "lon": 105.7,
-            "lat": 28.1,
-            "range": 155000,
+            "lon": 106.12,
+            "lat": 27.94,
+            "range": 165000,
             "pitch": -52,
             "heading": 0
           },
@@ -1359,10 +1359,10 @@
           ],
           "outcome": "四渡成功，跳出川南包围圈",
           "camera": {
-            "lon": 106.1,
-            "lat": 28.1,
-            "range": 100000,
-            "pitch": -54,
+            "lon": 106.05,
+            "lat": 28.12,
+            "range": 110000,
+            "pitch": -53,
             "heading": 0
           },
           "markers": [
@@ -1418,9 +1418,9 @@
           ],
           "outcome": "红军迫近乌江，完成抢渡准备",
           "camera": {
-            "lon": 106.6,
-            "lat": 27.35,
-            "range": 120000,
+            "lon": 106.56,
+            "lat": 27.46,
+            "range": 135000,
             "pitch": -52,
             "heading": 0
           },
@@ -1653,9 +1653,9 @@
           ],
           "outcome": "滇军东调，云南兵力空虚",
           "camera": {
-            "lon": 106.6,
-            "lat": 26.7,
-            "range": 150000,
+            "lon": 106.75,
+            "lat": 26.82,
+            "range": 160000,
             "pitch": -50,
             "heading": 0
           },

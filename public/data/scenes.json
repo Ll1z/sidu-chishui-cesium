@@ -110,7 +110,8 @@
           "lat": 28.267,
           "color": "#ffe7ad",
           "size": 14,
-          "offsetY": -32
+          "offsetX": 28,
+          "offsetY": -22
         },
         {
           "text": "元厚",
@@ -118,7 +119,8 @@
           "lat": 28.367,
           "color": "#ffe7ad",
           "size": 14,
-          "offsetY": -20
+          "offsetX": -28,
+          "offsetY": -24
         },
         {
           "text": "茅台",
@@ -126,6 +128,7 @@
           "lat": 27.86,
           "color": "#ffe7ad",
           "size": 14,
+          "offsetX": 24,
           "offsetY": -20
         }
       ],
@@ -160,11 +163,11 @@
           "at": 6600,
           "text": "一九三五年，中央红军在这条河上四次往返。",
           "camera": {
-            "lon": 106.12,
+            "lon": 106.1,
             "lat": 28.12,
-            "range": 142000,
+            "range": 138000,
             "pitch": -51,
-            "heading": 8
+            "heading": 6
           }
         }
       ],
@@ -178,13 +181,18 @@
       "step": 2,
       "duration": 13000,
       "camera": {
-        "lon": 106.04,
+        "lon": 106.048,
         "lat": 28.27,
-        "range": 18500,
-        "pitch": -39,
-        "heading": 24
+        "range": 15500,
+        "pitch": -19,
+        "heading": 62
       },
-      "exaggeration": 1.65,
+      "orbit": {
+        "degrees": -46,
+        "pitchDelta": -5,
+        "rangeScale": 0.88
+      },
+      "exaggeration": 2.5,
       "caption": "青杠坡在土城东北约三公里，四面环山，中间是口小肚大的狭长谷地。红军本想在这里设伏。",
       "data": [],
       "labels": [
@@ -193,62 +201,33 @@
           "lon": 106.0367,
           "lat": 28.2623,
           "color": "#f0b34f",
-          "size": 16
+          "size": 15,
+          "offsetX": -4,
+          "offsetY": 22
         },
         {
           "text": "土城",
           "lon": 106.004,
           "lat": 28.267,
           "color": "#ffe7ad",
-          "size": 13
+          "size": 13,
+          "offsetX": -34,
+          "offsetY": 12
         }
       ],
-      "areas": [
-        {
-          "lon": 106.04,
-          "lat": 28.262,
-          "radius": 6000,
-          "color": "#e0b14f",
-          "label": "葫芦形谷地",
-          "id": "pocket"
-        }
-      ],
+      "areas": [],
       "categories": [
         "红军进攻方向",
         "国民党军行动方向"
       ],
-      "effects": [
-        {
-          "at": 3500,
-          "resizeArea": {
-            "id": "pocket",
-            "radius": 3200
-          },
-          "setLabel": {
-            "id": "pocket-label",
-            "text": "口袋收紧（示意）",
-            "color": "#e0b14f"
-          }
-        },
-        {
-          "at": 6500,
-          "resizeArea": {
-            "id": "pocket",
-            "radius": 2400
-          },
-          "setLabel": {
-            "id": "pocket-label",
-            "text": "谷地收窄（示意）",
-            "color": "#e0b14f"
-          }
-        }
-      ],
+      "effects": [],
       "chapter": "一渡",
       "heading": "谷口设伏",
       "place": "土城 · 青杠坡",
       "hidePointLayers": true,
       "hideMarkers": true,
       "hideAssembly": true,
+      "hidePieces": true,
       "cues": [
         {
           "at": 0,
@@ -256,18 +235,50 @@
         },
         {
           "at": 5100,
-          "text": "土城东北的青杠坡，谷口窄、谷腹宽。",
-          "camera": {
-            "lon": 106.04,
-            "lat": 28.27,
-            "range": 13700,
-            "pitch": -44,
-            "heading": 23
-          }
+          "text": "土城东北的青杠坡，谷口窄、谷腹宽。"
         },
         {
           "at": 9200,
           "text": "红军打算把追兵引进这只“口袋”。"
+        }
+      ],
+      "hideRoutes": true,
+      "routes": [
+        {
+          "category": "红军进攻方向",
+          "name": "三、五军团",
+          "points": [
+            [
+              106.006,
+              28.266
+            ],
+            [
+              106.026,
+              28.262
+            ],
+            [
+              106.048,
+              28.269
+            ]
+          ]
+        },
+        {
+          "category": "国民党军行动方向",
+          "name": "川军郭勋祺部",
+          "points": [
+            [
+              106.112,
+              28.319
+            ],
+            [
+              106.084,
+              28.297
+            ],
+            [
+              106.062,
+              28.28
+            ]
+          ]
         }
       ]
     },
@@ -279,34 +290,42 @@
       "step": 2,
       "duration": 9000,
       "camera": {
-        "lon": 106.06,
-        "lat": 28.26,
+        "lon": 106.062,
+        "lat": 28.29,
         "range": 30000,
-        "pitch": -46,
-        "heading": 12
+        "pitch": -34,
+        "heading": 16
       },
-      "exaggeration": 1.65,
+      "orbit": {
+        "degrees": 22,
+        "pitchDelta": 4,
+        "rangeScale": 0.82
+      },
+      "exaggeration": 2.35,
       "caption": "敌人不是两个旅四个团，而是四个旅八个团，后续还在增援。口袋阵开始反过来夹住红军。",
       "data": [],
       "labels": [
         {
+          "text": "青杠坡",
+          "lon": 106.0367,
+          "lat": 28.2623,
+          "color": "#f0b34f",
+          "size": 14,
+          "offsetX": -28,
+          "offsetY": 24
+        },
+        {
           "text": "敌军 4 个团",
           "lon": 106.13,
-          "lat": 28.3,
+          "lat": 28.315,
           "color": "#8fb7d8",
           "size": 15,
+          "offsetX": 36,
+          "offsetY": -26,
           "id": "enemy-count"
         }
       ],
-      "areas": [
-        {
-          "lon": 106.04,
-          "lat": 28.262,
-          "radius": 4300,
-          "color": "#e0b14f",
-          "label": ""
-        }
-      ],
+      "areas": [],
       "categories": [
         "红军进攻方向",
         "红军行动方向",
@@ -319,6 +338,24 @@
             "id": "enemy-count",
             "text": "敌军 8 个团（增援）",
             "color": "#d98c8c"
+          },
+          "route": {
+            "category": "国民党军行动方向",
+            "name": "川教导师3旅",
+            "points": [
+              [
+                106.165,
+                28.352
+              ],
+              [
+                106.118,
+                28.322
+              ],
+              [
+                106.074,
+                28.291
+              ]
+            ]
           }
         },
         {
@@ -327,6 +364,24 @@
             "id": "enemy-count",
             "text": "敌军 8 个团 · 谷口被顶住",
             "color": "#d98c8c"
+          },
+          "route": {
+            "category": "国民党军行动方向",
+            "name": "川模范师3旅",
+            "points": [
+              [
+                106.13,
+                28.375
+              ],
+              [
+                106.092,
+                28.335
+              ],
+              [
+                106.065,
+                28.298
+              ]
+            ]
           }
         }
       ],
@@ -336,6 +391,7 @@
       "hidePointLayers": true,
       "hideMarkers": true,
       "hideAssembly": true,
+      "hidePieces": true,
       "cues": [
         {
           "at": 0,
@@ -347,14 +403,46 @@
         },
         {
           "at": 5500,
-          "text": "谷地狭长，敌我双方都难以展开。",
-          "camera": {
-            "lon": 106.06,
-            "lat": 28.26,
-            "range": 23700,
-            "pitch": -52,
-            "heading": 16
-          }
+          "text": "谷地狭长，敌我双方都难以展开。"
+        }
+      ],
+      "hideRoutes": true,
+      "routes": [
+        {
+          "category": "红军进攻方向",
+          "name": "三、五军团",
+          "points": [
+            [
+              106.01,
+              28.266
+            ],
+            [
+              106.034,
+              28.264
+            ],
+            [
+              106.056,
+              28.274
+            ]
+          ]
+        },
+        {
+          "category": "国民党军行动方向",
+          "name": "川军郭勋祺部",
+          "points": [
+            [
+              106.115,
+              28.316
+            ],
+            [
+              106.086,
+              28.294
+            ],
+            [
+              106.064,
+              28.279
+            ]
+          ]
         }
       ]
     },
@@ -366,11 +454,11 @@
       "step": 4,
       "duration": 11000,
       "camera": {
-        "lon": 105.97,
-        "lat": 28.3,
-        "range": 34500,
-        "pitch": -42,
-        "heading": 28
+        "lon": 105.95,
+        "lat": 28.31,
+        "range": 43000,
+        "pitch": -44,
+        "heading": 20
       },
       "exaggeration": 1.55,
       "caption": "二十九日凌晨，红军从土城浑溪口、蔡家沱和元厚沙沱西渡赤水，跳出土城正面的夹击。",
@@ -382,7 +470,8 @@
           "lat": 28.267,
           "color": "#ffe7ad",
           "size": 14,
-          "offsetY": -32
+          "offsetX": 54,
+          "offsetY": -20
         },
         {
           "text": "元厚渡口",
@@ -390,50 +479,80 @@
           "lat": 28.367,
           "color": "#ffe7ad",
           "size": 14,
-          "offsetY": -20
+          "offsetX": 54,
+          "offsetY": -18
         }
       ],
+      "marchDelay": 1650,
       "lines": [],
       "categories": [
         "红军行动方向"
       ],
       "effects": [
         {
-          "at": 3900,
+          "at": 0,
           "line": {
             "points": [
               [
-                105.998,
-                28.267
+                106.014,
+                28.264
               ],
               [
-                106.04,
-                28.267
+                105.99,
+                28.261
               ]
             ],
             "color": "#e0b14f",
-            "width": 6,
+            "width": 5,
+            "duration": 650,
             "label": "浑溪口浮桥",
-            "icon": "bridge"
+            "icon": "bridge",
+            "labelOffsetX": -58,
+            "labelOffsetY": 6
           }
         },
         {
-          "at": 5300,
+          "at": 420,
           "line": {
             "points": [
               [
-                105.934,
-                28.367
+                105.993,
+                28.292
               ],
               [
-                105.976,
-                28.367
+                105.968,
+                28.289
               ]
             ],
             "color": "#e0b14f",
-            "width": 6,
+            "width": 5,
+            "duration": 650,
+            "label": "蔡家沱浮桥",
+            "icon": "bridge",
+            "labelOffsetX": -58,
+            "labelOffsetY": 6
+          }
+        },
+        {
+          "at": 840,
+          "line": {
+            "points": [
+              [
+                105.951,
+                28.366
+              ],
+              [
+                105.926,
+                28.362
+              ]
+            ],
+            "color": "#e0b14f",
+            "width": 5,
+            "duration": 650,
             "label": "沙沱浮桥",
-            "icon": "bridge"
+            "icon": "bridge",
+            "labelOffsetX": -58,
+            "labelOffsetY": 6
           }
         }
       ],
@@ -466,16 +585,40 @@
           "at": 3900,
           "text": "一月二十九日凌晨，红军分路西渡赤水。",
           "camera": {
-            "lon": 105.97,
-            "lat": 28.3,
-            "range": 29000,
-            "pitch": -51,
-            "heading": 17
+            "lon": 105.95,
+            "lat": 28.31,
+            "range": 35000,
+            "pitch": -50,
+            "heading": 15
           }
         },
         {
           "at": 7800,
           "text": "跳出夹击，转兵川南。"
+        }
+      ],
+      "routes": [
+        {
+          "category": "红军行动方向",
+          "name": "三军团",
+          "points": [
+            [
+              106.026,
+              28.272
+            ],
+            [
+              106.004,
+              28.267
+            ],
+            [
+              105.964,
+              28.252
+            ],
+            [
+              105.915,
+              28.232
+            ]
+          ]
         }
       ]
     },
@@ -487,11 +630,11 @@
       "step": 1,
       "duration": 9000,
       "camera": {
-        "lon": 106.08,
-        "lat": 28.14,
-        "range": 36000,
-        "pitch": -44,
-        "heading": -12
+        "lon": 106.03,
+        "lat": 28.12,
+        "range": 52000,
+        "pitch": -45,
+        "heading": -10
       },
       "exaggeration": 1.5,
       "caption": "红军突然回师东进，从太平渡、二郎滩、九溪口分路东渡，打回敌人最薄的地方。",
@@ -503,7 +646,17 @@
           "lat": 28.142,
           "color": "#ffe7ad",
           "size": 13,
-          "offsetY": -32
+          "offsetX": -36,
+          "offsetY": 22
+        },
+        {
+          "text": "九溪口",
+          "lon": 106.066,
+          "lat": 28.153,
+          "color": "#ffe7ad",
+          "size": 13,
+          "offsetX": 0,
+          "offsetY": -28
         },
         {
           "text": "二郎滩",
@@ -511,15 +664,8 @@
           "lat": 28.15,
           "color": "#ffe7ad",
           "size": 13,
-          "offsetY": -32
-        },
-        {
-          "text": "九溪口",
-          "lon": 106.08,
-          "lat": 28.12,
-          "color": "#ffe7ad",
-          "size": 13,
-          "offsetY": -32
+          "offsetX": 30,
+          "offsetY": -24
         }
       ],
       "categories": [
@@ -541,8 +687,8 @@
         },
         {
           "type": "ferry",
-          "lon": 106.08,
-          "lat": 28.12,
+          "lon": 106.066,
+          "lat": 28.153,
           "icon": false
         }
       ],
@@ -561,15 +707,102 @@
           "at": 3900,
           "text": "黔北兵力空虚，红军突然掉头向东。",
           "camera": {
-            "lon": 106.08,
-            "lat": 28.14,
-            "range": 30300,
-            "pitch": -51,
-            "heading": -5
+            "lon": 106.095,
+            "lat": 28.145,
+            "range": 31000,
+            "pitch": -50,
+            "heading": -4
           }
         }
       ],
-      "effects": []
+      "effects": [],
+      "hideRoutes": true,
+      "routes": [
+        {
+          "category": "国民党军行动方向",
+          "name": "川军追兵",
+          "points": [
+            [
+              105.98,
+              28.08
+            ],
+            [
+              105.91,
+              28.04
+            ],
+            [
+              105.82,
+              27.99
+            ]
+          ]
+        },
+        {
+          "category": "红军行动方向",
+          "name": "军委纵队、一军团",
+          "points": [
+            [
+              105.93,
+              28.09
+            ],
+            [
+              105.995,
+              28.122
+            ],
+            [
+              106.0365,
+              28.142
+            ],
+            [
+              106.085,
+              28.165
+            ]
+          ]
+        },
+        {
+          "category": "红军行动方向",
+          "name": "五、九军团",
+          "points": [
+            [
+              105.97,
+              28.075
+            ],
+            [
+              106.028,
+              28.12
+            ],
+            [
+              106.066,
+              28.153
+            ],
+            [
+              106.115,
+              28.185
+            ]
+          ]
+        },
+        {
+          "category": "红军行动方向",
+          "name": "三军团",
+          "points": [
+            [
+              106.06,
+              28.085
+            ],
+            [
+              106.125,
+              28.122
+            ],
+            [
+              106.18,
+              28.15
+            ],
+            [
+              106.235,
+              28.172
+            ]
+          ]
+        }
+      ]
     },
     {
       "id": "S07",
@@ -720,21 +953,34 @@
         {
           "text": "三路东渡",
           "lon": 106.1,
-          "lat": 28.13,
+          "lat": 28.14,
           "color": "#ffe7ad",
-          "size": 14
+          "size": 14,
+          "offsetX": -12,
+          "offsetY": 22
+        },
+        {
+          "text": "桐梓",
+          "lon": 106.82,
+          "lat": 28.133,
+          "color": "#ffe7ad",
+          "size": 13,
+          "offsetX": -26,
+          "offsetY": -22
         },
         {
           "text": "娄山关",
           "lon": 106.854,
           "lat": 28.026,
           "color": "#f0b34f",
-          "size": 14
+          "size": 14,
+          "offsetX": 26,
+          "offsetY": 22
         }
       ],
       "categories": [
         "红军行动方向",
-        "国民党军行动方向"
+        "红军进攻方向"
       ],
       "symbols": [
         {
@@ -759,15 +1005,19 @@
           "at": 3600,
           "text": "越过这道山脊，才能打开通往遵义的道路。",
           "camera": {
-            "lon": 106.54,
-            "lat": 28.085,
-            "range": 91000,
+            "lon": 106.62,
+            "lat": 28.08,
+            "range": 82000,
             "pitch": -49,
             "heading": 2
           }
         }
       ],
-      "effects": []
+      "effects": [],
+      "dates": [
+        "1935年2月11日",
+        "1935年2月25日"
+      ]
     },
     {
       "id": "S09",
@@ -783,7 +1033,7 @@
         "pitch": -36,
         "heading": 155
       },
-      "exaggeration": 1.65,
+      "exaggeration": 2.05,
       "caption": "娄山关卡在大娄山脊上，万峰插天，中通一线。红军夜里攀上小尖山，先占制高点，再从山脊往下压。",
       "data": [],
       "labels": [
@@ -793,21 +1043,26 @@
           "lat": 28.026,
           "color": "#f0b34f",
           "size": 16,
-          "offsetY": 12
+          "offsetX": -44,
+          "offsetY": 14
         },
         {
           "text": "小尖山",
-          "lon": 106.87,
-          "lat": 28.01,
+          "lon": 106.871,
+          "lat": 28.012,
           "color": "#e8c887",
-          "size": 13
+          "size": 13,
+          "offsetX": 46,
+          "offsetY": 18
         },
         {
           "text": "关南沟谷",
           "lon": 106.86,
           "lat": 27.98,
           "color": "#ffe7ad",
-          "size": 13
+          "size": 13,
+          "offsetX": 0,
+          "offsetY": 22
         }
       ],
       "lines": [],
@@ -818,13 +1073,31 @@
       ],
       "effects": [
         {
-          "at": 14500,
+          "at": 13800,
           "label": {
-            "text": "遵义方向",
-            "lon": 106.98,
-            "lat": 27.82,
-            "color": "#e8c887",
-            "size": 14
+            "text": "遵义",
+            "lon": 106.927,
+            "lat": 27.696,
+            "color": "#f0b34f",
+            "size": 15
+          },
+          "route": {
+            "category": "红军进攻方向",
+            "name": "一、三军团",
+            "points": [
+              [
+                106.868,
+                27.99
+              ],
+              [
+                106.905,
+                27.89
+              ],
+              [
+                106.927,
+                27.735
+              ]
+            ]
           }
         }
       ],
@@ -880,7 +1153,8 @@
             "heading": 168
           }
         }
-      ]
+      ],
+      "hideRoutes": true
     },
     {
       "id": "S10",
@@ -890,11 +1164,11 @@
       "step": 3,
       "duration": 15000,
       "camera": {
-        "lon": 106.374,
+        "lon": 106.368,
         "lat": 27.86,
-        "range": 14200,
-        "pitch": -43,
-        "heading": 18
+        "range": 16500,
+        "pitch": -44,
+        "heading": 14
       },
       "exaggeration": 1.6,
       "caption": "茅台镇在赤水河东岸，正值枯水期，江面收窄。盐船、木料、铁索可用，上、中、下三个渡口能架三座浮桥。",
@@ -905,87 +1179,138 @@
           "lon": 106.374,
           "lat": 27.86,
           "color": "#ffe7ad",
-          "size": 14
+          "size": 14,
+          "offsetX": 56,
+          "offsetY": -10
         },
         {
           "text": "昼渡示形",
-          "lon": 106.4,
-          "lat": 27.89,
+          "lon": 106.405,
+          "lat": 27.888,
           "color": "#f0b34f",
-          "size": 13
+          "size": 13,
+          "offsetX": 48,
+          "offsetY": -28
         }
       ],
       "lines": [],
-      "hideRoutes": true,
       "effects": [
         {
-          "at": 5500,
+          "at": 4200,
           "line": {
             "points": [
               [
-                106.36,
+                106.384,
                 27.872
               ],
               [
-                106.408,
+                106.362,
                 27.872
               ]
             ],
             "color": "#e0b14f",
-            "width": 6,
-            "label": "上/中浮桥",
-            "icon": "bridge"
+            "width": 5,
+            "label": "上浮桥",
+            "icon": "bridge",
+            "labelOffsetX": -56,
+            "labelOffsetY": 4
           }
         },
         {
-          "at": 6550,
+          "at": 5600,
           "line": {
             "points": [
               [
-                106.36,
-                27.858
+                106.384,
+                27.86
               ],
               [
-                106.408,
-                27.858
+                106.362,
+                27.86
               ]
             ],
             "color": "#e0b14f",
-            "width": 6,
-            "label": "",
-            "icon": "bridge"
+            "width": 5,
+            "label": "中浮桥",
+            "icon": "bridge",
+            "labelOffsetX": -56,
+            "labelOffsetY": 4
+          }
+        },
+        {
+          "at": 7000,
+          "line": {
+            "points": [
+              [
+                106.374,
+                27.846
+              ],
+              [
+                106.35,
+                27.846
+              ]
+            ],
+            "color": "#e0b14f",
+            "width": 5,
+            "label": "下浮桥",
+            "icon": "bridge",
+            "labelOffsetX": -56,
+            "labelOffsetY": 4
           }
         },
         {
           "at": 7600,
-          "line": {
+          "route": {
+            "category": "红军行动方向",
+            "name": "军委纵队、一军团",
             "points": [
               [
-                106.36,
-                27.845
+                106.418,
+                27.861
               ],
               [
-                106.408,
-                27.845
+                106.374,
+                27.86
+              ],
+              [
+                106.328,
+                27.864
               ]
-            ],
-            "color": "#e0b14f",
-            "width": 6,
-            "label": "下浮桥",
-            "icon": "bridge"
+            ]
+          }
+        },
+        {
+          "at": 8800,
+          "route": {
+            "category": "红军行动方向",
+            "name": "三、五军团",
+            "points": [
+              [
+                106.408,
+                27.844
+              ],
+              [
+                106.362,
+                27.846
+              ],
+              [
+                106.318,
+                27.85
+              ]
+            ]
           }
         }
       ],
       "symbols": [
         {
           "type": "salt",
-          "lon": 106.368,
-          "lat": 27.852
+          "lon": 106.356,
+          "lat": 27.853
         },
         {
           "type": "salt",
-          "lon": 106.394,
-          "lat": 27.87
+          "lon": 106.395,
+          "lat": 27.871
         },
         {
           "type": "day",
@@ -1009,18 +1334,25 @@
           "at": 5600,
           "text": "茅台正值枯水期。盐船、木料、铁索，架起三座浮桥。",
           "camera": {
-            "lon": 106.374,
+            "lon": 106.368,
             "lat": 27.86,
-            "range": 11100,
+            "range": 12500,
             "pitch": -48,
-            "heading": 7
+            "heading": 8
           }
         },
         {
           "at": 10800,
           "text": "这一次，红军偏在白天渡河，让敌人看见。"
         }
-      ]
+      ],
+      "dates": [
+        "1935年3月16日至17日"
+      ],
+      "categories": [
+        "红军行动方向"
+      ],
+      "hideRoutes": true
     },
     {
       "id": "S11",
@@ -1030,11 +1362,11 @@
       "step": 4,
       "duration": 13000,
       "camera": {
-        "lon": 105.82,
-        "lat": 28.02,
-        "range": 58000,
-        "pitch": -42,
-        "heading": -18
+        "lon": 105.84,
+        "lat": 28.03,
+        "range": 56000,
+        "pitch": -43,
+        "heading": -14
       },
       "exaggeration": 1.45,
       "caption": "渡河之后，主力迅速隐入古蔺西岸的山沟；只有一个团伪装主力，佯攻古蔺，把敌人引向川南。",
@@ -1045,14 +1377,9 @@
           "lon": 105.809,
           "lat": 28.042,
           "color": "#ffe7ad",
-          "size": 14
-        },
-        {
-          "text": "隐蔽集结",
-          "lon": 105.72,
-          "lat": 28.08,
-          "color": "#9fc7a5",
-          "size": 13
+          "size": 14,
+          "offsetX": 0,
+          "offsetY": 24
         }
       ],
       "areas": [],
@@ -1063,7 +1390,7 @@
       ],
       "effects": [
         {
-          "at": 2500,
+          "at": 1800,
           "area": {
             "lon": 105.74,
             "lat": 28.06,
@@ -1073,32 +1400,75 @@
           }
         },
         {
-          "at": 5500,
-          "line": {
+          "at": 4500,
+          "route": {
+            "category": "红军进攻方向",
+            "name": "1个团佯攻（示意）",
+            "dash": true,
+            "alpha": 0.95,
             "points": [
               [
-                105.95,
+                105.955,
                 28.02
               ],
               [
-                105.78,
-                28.12
+                105.885,
+                28.065
+              ],
+              [
+                105.812,
+                28.096
               ]
-            ],
-            "color": "#e08c3f",
-            "width": 3,
-            "dash": true,
-            "label": "佯攻古蔺"
+            ]
           }
         },
         {
-          "at": 9000,
+          "at": 8200,
           "label": {
-            "text": "川南方向",
-            "lon": 105.72,
-            "lat": 27.86,
+            "text": "敌军被引向川南",
+            "lon": 105.74,
+            "lat": 27.89,
             "color": "#8fb7d8",
             "size": 13
+          },
+          "route": {
+            "category": "国民党军行动方向",
+            "name": "中央军",
+            "points": [
+              [
+                106.16,
+                27.9
+              ],
+              [
+                106.03,
+                27.94
+              ],
+              [
+                105.9,
+                27.99
+              ]
+            ]
+          }
+        },
+        {
+          "at": 9200,
+          "route": {
+            "category": "国民党军行动方向",
+            "name": "川军",
+            "points": [
+              [
+                106.02,
+                28.22
+              ],
+              [
+                105.94,
+                28.15
+              ],
+              [
+                105.87,
+                28.1
+              ]
+            ]
           }
         }
       ],
@@ -1116,18 +1486,68 @@
           "at": 4800,
           "text": "一个团佯攻古蔺，造成主力西进的假象。",
           "camera": {
-            "lon": 105.82,
-            "lat": 28.02,
-            "range": 46800,
-            "pitch": -46,
-            "heading": -7
+            "lon": 105.84,
+            "lat": 28.03,
+            "range": 45000,
+            "pitch": -47,
+            "heading": -6
           }
         },
         {
           "at": 9400,
-          "text": "敌军重兵调向川南，赤水河东岸又空了。"
+          "text": "敌军重兵调向川南，赤水河东岸又空了。",
+          "camera": {
+            "lon": 105.88,
+            "lat": 28.02,
+            "range": 64000,
+            "pitch": -48,
+            "heading": -4
+          }
         }
-      ]
+      ],
+      "symbols": [
+        {
+          "type": "stealth",
+          "lon": 105.71,
+          "lat": 28.07,
+          "label": "主力隐入山谷（示意）",
+          "color": "#9fc7a5",
+          "labelOffsetY": -24,
+          "size": 30
+        },
+        {
+          "type": "feint",
+          "lon": 105.87,
+          "lat": 28.095,
+          "label": "1个团佯攻（示意）",
+          "color": "#f0b34f",
+          "labelOffsetY": -24,
+          "size": 26
+        }
+      ],
+      "routes": [
+        {
+          "category": "红军行动方向",
+          "name": "军委纵队",
+          "dash": true,
+          "alpha": 0.42,
+          "points": [
+            [
+              105.96,
+              28.015
+            ],
+            [
+              105.84,
+              28.04
+            ],
+            [
+              105.745,
+              28.062
+            ]
+          ]
+        }
+      ],
+      "hideRoutes": true
     },
     {
       "id": "S12",
@@ -1138,10 +1558,10 @@
       "duration": 15000,
       "camera": {
         "lon": 106.1,
-        "lat": 28.12,
-        "range": 36500,
-        "pitch": -43,
-        "heading": 14
+        "lat": 28.14,
+        "range": 35000,
+        "pitch": -44,
+        "heading": 12
       },
       "exaggeration": 1.5,
       "caption": "三月二十一日夜到二十二日，红军突然掉头，再回太平渡、二郎滩、九溪口。渡场熟、路线熟，敌人也想不到红军会杀回马枪。",
@@ -1153,23 +1573,26 @@
           "lat": 28.142,
           "color": "#ffe7ad",
           "size": 13,
-          "offsetY": -32
-        },
-        {
-          "text": "二郎滩",
-          "lon": 106.18,
-          "lat": 28.15,
-          "color": "#ffe7ad",
-          "size": 13,
-          "offsetY": -32
+          "offsetX": -36,
+          "offsetY": 22
         },
         {
           "text": "九溪口",
-          "lon": 106.08,
-          "lat": 28.12,
+          "lon": 106.066,
+          "lat": 28.153,
           "color": "#ffe7ad",
           "size": 13,
-          "offsetY": -32
+          "offsetX": 0,
+          "offsetY": -28
+        },
+        {
+          "text": "二郎滩",
+          "lon": 106.178,
+          "lat": 28.148,
+          "color": "#ffe7ad",
+          "size": 13,
+          "offsetX": 30,
+          "offsetY": -24
         }
       ],
       "categories": [
@@ -1184,14 +1607,14 @@
         },
         {
           "type": "ferry",
-          "lon": 106.18,
-          "lat": 28.15,
+          "lon": 106.066,
+          "lat": 28.153,
           "icon": false
         },
         {
           "type": "ferry",
-          "lon": 106.08,
-          "lat": 28.12,
+          "lon": 106.178,
+          "lat": 28.148,
           "icon": false
         }
       ],
@@ -1201,7 +1624,7 @@
           "label": {
             "text": "旧渡口再次点亮",
             "lon": 106.12,
-            "lat": 28.16,
+            "lat": 28.185,
             "color": "#f0d28a",
             "size": 14
           }
@@ -1223,15 +1646,84 @@
           "text": "熟悉的渡场，熟悉的路线。红军再次东渡赤水。",
           "camera": {
             "lon": 106.1,
-            "lat": 28.12,
-            "range": 31200,
-            "pitch": -52,
+            "lat": 28.14,
+            "range": 29500,
+            "pitch": -51,
             "heading": 2
           }
         },
         {
           "at": 10800,
           "text": "主力穿过敌军间隙，立即南下。"
+        }
+      ],
+      "hideRoutes": true,
+      "routes": [
+        {
+          "category": "红军行动方向",
+          "name": "一军团、军委纵队",
+          "points": [
+            [
+              105.955,
+              28.085
+            ],
+            [
+              106.002,
+              28.118
+            ],
+            [
+              106.0365,
+              28.142
+            ],
+            [
+              106.068,
+              28.186
+            ]
+          ]
+        },
+        {
+          "category": "红军行动方向",
+          "name": "五军团",
+          "points": [
+            [
+              106.02,
+              28.078
+            ],
+            [
+              106.046,
+              28.12
+            ],
+            [
+              106.066,
+              28.153
+            ],
+            [
+              106.104,
+              28.198
+            ]
+          ]
+        },
+        {
+          "category": "红军行动方向",
+          "name": "三、九军团",
+          "points": [
+            [
+              106.122,
+              28.088
+            ],
+            [
+              106.154,
+              28.122
+            ],
+            [
+              106.178,
+              28.148
+            ],
+            [
+              106.224,
+              28.19
+            ]
+          ]
         }
       ]
     },
@@ -1249,7 +1741,8 @@
         "pitch": -41,
         "heading": -14
       },
-      "exaggeration": 1.55,
+      "exaggeration": 1.85,
+      "marchDelay": 2500,
       "caption": "鸭溪、白腊坎之间不是绝壁雄关，而是低山丘陵夹持的谷地通道与封锁线。突破它，才有一条直扑乌江的路。",
       "data": [],
       "labels": [
@@ -1258,14 +1751,18 @@
           "lon": 106.671,
           "lat": 27.582,
           "color": "#ffe7ad",
-          "size": 14
+          "size": 14,
+          "offsetX": 28,
+          "offsetY": -20
         },
         {
           "text": "白腊坎",
           "lon": 106.56,
           "lat": 27.52,
           "color": "#f0b34f",
-          "size": 13
+          "size": 13,
+          "offsetX": -28,
+          "offsetY": 20
         }
       ],
       "lines": [],
@@ -1275,22 +1772,13 @@
       ],
       "effects": [
         {
-          "at": 4000,
-          "line": {
-            "points": [
-              [
-                106.72,
-                27.62
-              ],
-              [
-                106.52,
-                27.5
-              ]
-            ],
-            "color": "#6f8aa3",
-            "width": 4,
-            "dash": true,
-            "label": "封锁线（示意）"
+          "at": 11300,
+          "label": {
+            "text": "乌江方向",
+            "lon": 106.58,
+            "lat": 27.24,
+            "color": "#e8c887",
+            "size": 14
           }
         }
       ],
@@ -1327,6 +1815,10 @@
             "heading": -10
           }
         }
+      ],
+      "dates": [
+        "1935年3月28日",
+        "1935年3月29日"
       ]
     },
     {
@@ -1337,10 +1829,10 @@
       "step": 6,
       "duration": 26000,
       "camera": {
-        "lon": 106.2,
-        "lat": 28,
-        "range": 260000,
-        "pitch": -55,
+        "lon": 105.95,
+        "lat": 28.2,
+        "range": 235000,
+        "pitch": -54,
         "heading": 0
       },
       "exaggeration": 1,
@@ -1352,38 +1844,38 @@
       "labels": [
         {
           "text": "① 一渡",
-          "lon": 105.88,
-          "lat": 28.33,
+          "lon": 105.78,
+          "lat": 28.38,
           "color": "#ffe7ad",
           "size": 17,
-          "offsetX": -35,
-          "offsetY": -18
+          "offsetX": -20,
+          "offsetY": -12
         },
         {
           "text": "② 二渡",
-          "lon": 106.15,
-          "lat": 28.19,
+          "lon": 106.58,
+          "lat": 28.18,
           "color": "#e0b14f",
           "size": 17,
-          "offsetX": 35,
-          "offsetY": -10
+          "offsetX": 20,
+          "offsetY": -12
         },
         {
           "text": "③ 三渡",
-          "lon": 106.38,
-          "lat": 27.9,
+          "lon": 106.5,
+          "lat": 27.8,
           "color": "#8fb7d8",
           "size": 17,
-          "offsetX": 25,
-          "offsetY": 7
+          "offsetX": 20,
+          "offsetY": 10
         },
         {
           "text": "④ 四渡",
-          "lon": 105.98,
-          "lat": 28.1,
+          "lon": 105.88,
+          "lat": 27.94,
           "color": "#c9a6e0",
           "size": 17,
-          "offsetX": -30,
+          "offsetX": -20,
           "offsetY": 12
         }
       ],
@@ -1423,15 +1915,36 @@
         },
         {
           "at": 4000,
-          "text": "二渡东返，夺娄山关，再占遵义。"
+          "text": "二渡东返，夺娄山关，再占遵义。",
+          "camera": {
+            "lon": 106.35,
+            "lat": 28.08,
+            "range": 235000,
+            "pitch": -54,
+            "heading": 3
+          }
         },
         {
           "at": 8000,
-          "text": "三渡西去，把敌军引向川南。"
+          "text": "三渡西去，把敌军引向川南。",
+          "camera": {
+            "lon": 106.1,
+            "lat": 27.95,
+            "range": 235000,
+            "pitch": -54,
+            "heading": -3
+          }
         },
         {
           "at": 12000,
-          "text": "四渡折回，穿过封锁，向乌江急进。"
+          "text": "四渡折回，穿过封锁，向乌江急进。",
+          "camera": {
+            "lon": 106.25,
+            "lat": 27.82,
+            "range": 245000,
+            "pitch": -55,
+            "heading": 0
+          }
         },
         {
           "at": 18000,

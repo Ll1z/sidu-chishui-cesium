@@ -904,6 +904,8 @@ export class BattleScene {
     this.sceneOverlaySource.entities.removeAll();
     this.sceneLabels.clear();
     this.sceneAreas.clear();
+    this.currentSceneId = scene?.id || null;
+    this.hideScenePieces = Boolean(scene?.hidePieces);
     if (!scene) {
       this.viewer.scene.requestRender();
       return;
@@ -912,6 +914,30 @@ export class BattleScene {
     for (const item of scene.lines || []) this.addSceneLine(item);
     for (const item of scene.areas || []) this.addSceneArea(item);
     for (const item of scene.symbols || []) this.addSceneSymbol(item);
+    for (const item of scene.routes || []) this.addSceneRoute(item);
+    this.viewer.scene.requestRender();
+  }
+
+  addSceneRoute(item) {
+    if (!this.march || !item?.points || item.points.length < 2) return;
+    const category = item.category || "红军行动方向";
+    const feature = {
+      type: "Feature",
+      properties: {
+        name: item.name || "",
+        type: category,
+        日期: item.date || "",
+      },
+      geometry: {
+        type: "LineString",
+        coordinates: item.points,
+      },
+    };
+    this.march.add(feature, category, smoothLine(item.points), null, {
+      dashed: Boolean(item.dash),
+      alpha: item.alpha,
+      state: item.state,
+    });
     this.viewer.scene.requestRender();
   }
 
@@ -973,6 +999,60 @@ export class BattleScene {
       addBillboard("战役-战斗", 26, 26);
     } else if (item.type === "crossing") {
       addBillboard("战役-渡口", 23, 23);
+    } else if (item.type === "stealth") {
+      addBillboard("场景-隐蔽", item.size || 28, item.size || 28);
+      if (item.pulse !== false) {
+        const ring = this.markerIcons.get("场景-脉冲环");
+        if (ring) {
+          const scale = new C.CallbackProperty(() => {
+            const phase = ((performance.now() / 2600) % 1 + 1) % 1;
+            return 0.75 + phase * 1.1;
+          }, false);
+          const color = new C.CallbackProperty(() => {
+            const phase = ((performance.now() / 2600) % 1 + 1) % 1;
+            return css("#9fc7a5").withAlpha((1 - phase) * 0.55);
+          }, false);
+          this.sceneOverlaySource.entities.add({
+            position,
+            billboard: {
+              image: ring,
+              width: 66,
+              height: 66,
+              pixelOffset: offset,
+              scale,
+              color,
+              disableDepthTestDistance: Infinity,
+            },
+          });
+        }
+      }
+    } else if (item.type === "feint") {
+      addBillboard("场景-佯攻", item.size || 27, item.size || 27);
+      if (item.pulse !== false) {
+        const ring = this.markerIcons.get("场景-脉冲环");
+        if (ring) {
+          const scale = new C.CallbackProperty(() => {
+            const phase = ((performance.now() / 1400) % 1 + 1) % 1;
+            return 0.65 + phase * 1.15;
+          }, false);
+          const color = new C.CallbackProperty(() => {
+            const phase = ((performance.now() / 1400) % 1 + 1) % 1;
+            return css("#f0a64b").withAlpha((1 - phase) * 0.75);
+          }, false);
+          this.sceneOverlaySource.entities.add({
+            position,
+            billboard: {
+              image: ring,
+              width: 60,
+              height: 60,
+              pixelOffset: offset,
+              scale,
+              color,
+              disableDepthTestDistance: Infinity,
+            },
+          });
+        }
+      }
     }
 
     if (item.label) {
@@ -1003,19 +1083,21 @@ export class BattleScene {
       },
     });
     if (item.id) this.sceneLabels.set(item.id, entity);
+    this.labelsDirty = true;
     return entity;
   }
 
   addSceneLine(item) {
     const points = item.points || [];
     if (points.length < 2) return;
+    const growMs = item.duration ?? 1200;
     const positions = this.progressiveCoordinates(
       points.map(([lon, lat]) => this.position([lon, lat], 28)),
-      1200,
+      growMs,
     );
     this.sceneRevealUntil = Math.max(
       this.sceneRevealUntil,
-      performance.now() + 1320,
+      performance.now() + growMs + 120,
     );
     this.sceneOverlaySource.entities.add({
       polyline: {
@@ -1031,19 +1113,26 @@ export class BattleScene {
           : css(item.color || "#e0b96e"),
       },
     });
+    const middle =
+      points.length === 2
+        ? [
+            (points[0][0] + points[1][0]) / 2,
+            (points[0][1] + points[1][1]) / 2,
+          ]
+        : points[Math.floor(points.length / 2)];
     if (item.label) {
-      const middle = points[Math.floor((points.length - 1) / 2)];
       this.sceneOverlaySource.entities.add({
         position: this.position(middle, 55),
         label: this.overlayLabel(item.label, item.color || "#f0d28a", {
-          offsetY: 10,
+          offsetX: item.labelOffsetX ?? 0,
+          offsetY: item.labelOffsetY ?? 10,
         }),
       });
+      this.labelsDirty = true;
     }
     if (item.icon === "bridge") {
       const image = this.markerIcons.get("场景-浮桥");
       if (image) {
-        const middle = points[Math.floor((points.length - 1) / 2)];
         this.sceneOverlaySource.entities.add({
           position: this.position(middle, 62),
           billboard: {
@@ -1054,6 +1143,7 @@ export class BattleScene {
             disableDepthTestDistance: Infinity,
           },
         });
+        this.labelsDirty = true;
       }
     }
   }
@@ -1090,6 +1180,7 @@ export class BattleScene {
     if (!entity) return;
     if (data.text !== undefined) entity.label.text = data.text;
     if (data.color) entity.label.fillColor = css(data.color);
+    this.labelsDirty = true;
     this.viewer.scene.requestRender();
   }
 
@@ -1202,6 +1293,7 @@ export class BattleScene {
     const boxes = [];
     let changed = false;
     const { scene } = this.viewer;
+    const uiBoxes = this.collectUiBoxes();
     if (this.sceneMode) {
       for (const { entity } of this.labelEntries) {
         if (entity.label?.show?.getValue?.() !== false) {
@@ -1209,9 +1301,12 @@ export class BattleScene {
           changed = true;
         }
       }
+      if (this.layoutOverlayLabels(uiBoxes)) changed = true;
       if (changed) scene.requestRender();
       return;
     }
+    const occupied = [...uiBoxes];
+    if (this.layoutOverlayLabels(occupied)) changed = true;
     for (const { entity, category, position, text, route } of this.labelEntries) {
       if (route && this.revealActive) {
         if (entity.label.show?.getValue() !== false) {
@@ -1238,6 +1333,13 @@ export class BattleScene {
         };
         show =
           this.featureForEntity.get(entity) === this.selected ||
+          !occupied.some(
+            (other) =>
+              box.left < other.right &&
+              other.left < box.right &&
+              box.top < other.bottom &&
+              other.top < box.bottom,
+          ) &&
           !boxes.some(
             (other) =>
               box.left < other.right &&
@@ -1253,6 +1355,179 @@ export class BattleScene {
       }
     }
     if (changed) scene.requestRender();
+  }
+
+  collectUiBoxes() {
+    const canvasRect = this.viewer.canvas.getBoundingClientRect();
+    const boxes = [];
+    for (const node of document.querySelectorAll(
+      ".step-intro,.operation-player,.scene-player,.film-heading,.film-caption,.map-tools,.north,.rejoin,.info-rail",
+    )) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        boxes.push({
+          left: rect.left - canvasRect.left - 6,
+          top: rect.top - canvasRect.top - 6,
+          right: rect.right - canvasRect.left + 6,
+          bottom: rect.bottom - canvasRect.top + 6,
+        });
+      }
+    }
+    return boxes;
+  }
+
+  layoutOverlayLabels(occupied) {
+    const { scene, clock } = this.viewer;
+    const width = scene.canvas.clientWidth;
+    const height = scene.canvas.clientHeight;
+    if (!width || !height) return false;
+    const time = clock.currentTime;
+    const sources = this.sceneMode
+      ? [this.sceneOverlaySource]
+      : [this.stepMarkerSource];
+    let changed = false;
+    const overlapArea = (a) => {
+      let total = 0;
+      for (const b of occupied) {
+        const dx = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+        const dy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (dx > 0 && dy > 0) total += dx * dy;
+      }
+      return total;
+    };
+    // First pass: reserve screen boxes for all visible icons/billboards and troop badges
+    // so text labels actively avoid overlapping ferry rings, bridge icons, salt boats, and unit plates.
+    for (const source of sources) {
+      if (!source?.show) continue;
+      for (const entity of source.entities.values) {
+        if (!entity.show || !entity.billboard || !entity.position) continue;
+        const world = entity.position.getValue(time);
+        const screen = world && scene.cartesianToCanvasCoordinates(world);
+        if (!screen) continue;
+        const bw = entity.billboard.width?.getValue(time) ?? 30;
+        const bh = entity.billboard.height?.getValue(time) ?? 30;
+        const po = entity.billboard.pixelOffset?.getValue(time) ?? C.Cartesian2.ZERO;
+        const vo = entity.billboard.verticalOrigin?.getValue(time);
+        const cx = screen.x + (po.x ?? 0);
+        const cy = screen.y + (po.y ?? 0);
+        const top =
+          vo === C.VerticalOrigin.BOTTOM
+            ? cy - bh
+            : vo === C.VerticalOrigin.TOP
+              ? cy
+              : cy - bh / 2;
+        occupied.push({
+          left: cx - bw / 2 - 4,
+          right: cx + bw / 2 + 4,
+          top: top - 4,
+          bottom: top + bh + 4,
+        });
+      }
+    }
+    if (this.march?.badgeHits?.length) {
+      for (const b of this.march.badgeHits) {
+        occupied.push({
+          left: b.x - b.r - 4,
+          right: b.x + b.r + 4,
+          top: b.y - b.t - 4,
+          bottom: b.y + b.t + 4,
+        });
+      }
+    }
+    for (const source of sources) {
+      if (!source?.show) continue;
+      for (const entity of source.entities.values) {
+        if (!entity.show || !entity.label || !entity.position) continue;
+        const text = entity.label.text?.getValue(time);
+        if (!text) continue;
+        const world = entity.position.getValue(time);
+        const screen = world && scene.cartesianToCanvasCoordinates(world);
+        if (!screen) continue;
+        if (!entity._baseLabelOffset) {
+          const cur = entity.label.pixelOffset?.getValue(time);
+          entity._baseLabelOffset = { x: cur?.x ?? 0, y: cur?.y ?? 0 };
+        }
+        const base = entity._baseLabelOffset;
+        const lines = String(text).split("\n");
+        const maxChars = Math.max(...lines.map((l) => l.length));
+        const boxW = Math.min(220, maxChars * 14 + 22);
+        const boxH = lines.length * 19 + 12;
+        const vOrigin = entity.label.verticalOrigin?.getValue(time);
+        const makeBox = (ox, oy) => {
+          const cx = screen.x + ox;
+          const cy = screen.y + oy;
+          const top =
+            vOrigin === C.VerticalOrigin.TOP
+              ? cy - 2
+              : vOrigin === C.VerticalOrigin.BOTTOM
+                ? cy - boxH + 2
+                : cy - boxH / 2;
+          return {
+            left: cx - boxW / 2,
+            right: cx + boxW / 2,
+            top,
+            bottom: top + boxH,
+          };
+        };
+        const candidates = [
+          [base.x, base.y],
+          [base.x, base.y - 30],
+          [base.x, base.y + 30],
+          [base.x + 52, base.y],
+          [base.x - 52, base.y],
+          [base.x + 48, base.y - 30],
+          [base.x - 48, base.y - 30],
+          [base.x + 48, base.y + 30],
+          [base.x - 48, base.y + 30],
+          [base.x, base.y - 58],
+          [base.x, base.y + 58],
+          [base.x + 78, base.y],
+          [base.x - 78, base.y],
+          [base.x + 68, base.y - 42],
+          [base.x - 68, base.y - 42],
+          [base.x + 68, base.y + 42],
+          [base.x - 68, base.y + 42],
+          [base.x, base.y - 84],
+          [base.x, base.y + 84],
+        ];
+        let chosen = candidates[0];
+        let chosenBox = makeBox(chosen[0], chosen[1]);
+        let bestScore = Infinity;
+        for (const [ox, oy] of candidates) {
+          const b = makeBox(ox, oy);
+          const inView =
+            b.left >= 8 &&
+            b.right <= width - 8 &&
+            b.top >= 8 &&
+            b.bottom <= height - 8;
+          const area = overlapArea(b);
+          if (inView && area === 0) {
+            chosen = [ox, oy];
+            chosenBox = b;
+            bestScore = 0;
+            break;
+          }
+          const score = area + (inView ? 0 : 1e6);
+          if (score < bestScore) {
+            bestScore = score;
+            chosen = [ox, oy];
+            chosenBox = b;
+          }
+        }
+        const cur = entity.label.pixelOffset?.getValue(time);
+        if (!cur || Math.abs(cur.x - chosen[0]) > 0.5 || Math.abs(cur.y - chosen[1]) > 0.5) {
+          entity.label.pixelOffset = new C.Cartesian2(chosen[0], chosen[1]);
+          changed = true;
+        }
+        occupied.push({
+          left: chosenBox.left - 4,
+          right: chosenBox.right + 4,
+          top: chosenBox.top - 3,
+          bottom: chosenBox.bottom + 3,
+        });
+      }
+    }
+    return changed;
   }
 
   highlight(feature) {

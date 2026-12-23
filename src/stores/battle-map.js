@@ -1,5 +1,6 @@
 import { S07Stage } from "../cesium/river-table.js";
-import { directShot } from "../cesium/director.js";
+import { TacticalOverlay } from "../cesium/tactical-overlay.js";
+import { directShot, shotAt } from "../cesium/director.js";
 import { computed, shallowReactive } from "vue";
 import { loadCampaign } from "../cesium/data.js";
 import { loadTerrain } from "../cesium/terrain.js";
@@ -70,8 +71,21 @@ let stepLastTick = 0;
 let sceneLastTick = 0;
 let sceneEffectIndex = 0;
 let sceneReturn = null;
+let sceneBridge = null;
 let lastPoseTime = -1;
 let loadFallbackTimer = null;
+const GHOST_SCENES = new Set([
+  "S03",
+  "S04",
+  "S05",
+  "S06",
+  "S08",
+  "S09",
+  "S10",
+  "S11",
+  "S12",
+  "S13",
+]);
 let tileMaxRemaining = 0;
 let narrationAudio = null;
 let narrationVolume = 0.9;
@@ -371,7 +385,9 @@ function wire(viewer, battle) {
       return [manual ? performance.now() - battle.march.started : state.stepElapsed,
         state.stepDuration, manual || state.stepPlaying];
     }
-    return [state.sceneElapsed, activeScene.value?.duration ?? 9000, state.scenePlaying];
+    const delay = activeScene.value?.marchDelay ?? 0;
+    const dur = activeScene.value?.duration ?? 9000;
+    return [Math.max(0, state.sceneElapsed - delay), Math.max(2000, dur - delay), state.scenePlaying];
   };
   viewer.screenSpaceEventHandler.setInputAction(
     ({ position }) => {
@@ -382,7 +398,10 @@ function wire(viewer, battle) {
   );
 
   const takeControl = () => {
-    if (state.sceneMode) state.manualCamera = true;
+    if (state.sceneMode) {
+      state.manualCamera = true;
+      sceneBridge = null;
+    }
   };
   for (const event of ["pointerdown", "wheel"]) {
     viewer.canvas.addEventListener(event, takeControl, { passive: true });
@@ -446,7 +465,7 @@ function wire(viewer, battle) {
     state.sceneElapsed += delta * 1000 * state.sceneSpeed;
     applyDueSceneEffects();
     if (!state.manualCamera && state.sceneElapsed !== lastPoseTime) {
-      directShot(viewer, battle, activeScene.value, state.sceneElapsed);
+      directShot(viewer, battle, activeScene.value, state.sceneElapsed, sceneBridge);
       lastPoseTime = state.sceneElapsed;
     }
     if (state.narrationEnabled && narrationAudio && !narrationAudio.paused) {
@@ -746,6 +765,7 @@ function applyDueSceneEffects() {
   const battle = state.battle;
   if (!scene || !battle) return;
   battle.table?.update(state.sceneElapsed, scene);
+  battle.tactical?.update(state.sceneElapsed, scene);
   const effects = scene.effects || [];
   while (
     sceneEffectIndex < effects.length &&
@@ -768,9 +788,11 @@ function applyDueSceneEffects() {
     if (effect.label) {
       battle.addSceneLabel(effect.label);
     }
-    // Long schematic bridge spans are not georeferenced river crossings.
-    if (effect.line && effect.line.icon !== "bridge") {
+    if (effect.line) {
       battle.addSceneLine(effect.line);
+    }
+    if (effect.route) {
+      battle.addSceneRoute(effect.route);
     }
     if (effect.area) {
       battle.addSceneArea(effect.area);
@@ -785,11 +807,37 @@ function applyDueSceneEffects() {
 function loadScene(index, animated = true, options = {}) {
   if (!state.ready || !state.scenes.length || !state.viewer) return;
   const next = Math.max(0, Math.min(index, state.scenes.length - 1));
+  const prevScene = state.sceneMode ? activeScene.value : null;
+  const prevIndex = state.sceneIndex;
+  const prevElapsed = state.sceneElapsed;
+  const nextSceneObj = state.scenes[next];
+  if (animated && prevScene && nextSceneObj && prevScene.id !== nextSceneObj.id && state.battle) {
+    const rawFrom = shotAt(prevScene, prevElapsed);
+    const fromHeight =
+      prevScene.camera.height != null
+        ? rawFrom.height
+        : state.battle.elevation(rawFrom.lon, rawFrom.lat) * (prevScene.exaggeration ?? 1);
+    sceneBridge = {
+      fromId: prevScene.id,
+      fromPose: { ...rawFrom, height: fromHeight },
+      duration: prevScene.id === "S07" || nextSceneObj.id === "S07" ? 750 : 1200,
+    };
+  } else {
+    sceneBridge = null;
+  }
+  const carryGhosts =
+    prevScene &&
+    nextSceneObj &&
+    next === prevIndex + 1 &&
+    GHOST_SCENES.has(prevScene.id) &&
+    GHOST_SCENES.has(nextSceneObj.id)
+      ? (state.battle?.march?.snapshotRedRoutes() ?? [])
+      : [];
   state.viewer.camera.cancelFlight();
   state.manualCamera = false;
   lastPoseTime = -1;
   if (!options.continuous) stopNarration();
-  applyScene(next, options);
+  applyScene(next, { ...options, ghosts: carryGhosts });
 }
 
 function applyScene(index, options) {
@@ -812,10 +860,11 @@ function applyScene(index, options) {
   state.panelOpen = false;
   battle.setSceneMode(true);
   if (detailLayer) detailLayer.show = scene.detailBase !== false;
-  if (scene.categories) {
+  if (scene.categories || scene.dates) {
     const step = state.operationStages[scene.stage]?.steps?.[scene.step];
-    if (step)
-      battle.setStep(new Set(step.dates || []), new Set(scene.categories));
+    const dates = scene.dates || step?.dates || [];
+    const cats = scene.categories || step?.categories;
+    battle.setStep(new Set(dates), cats ? new Set(cats) : null);
   }
   const hiddenLayers = scene.hideAllLayers
     ? layerLegend.map(([name]) => name)
@@ -844,13 +893,16 @@ function applyScene(index, options) {
       : null,
   );
   battle.setSceneOverlays(scene);
+  battle.march?.setGhosts(options.ghosts || []);
   if (scene.id === "S07") {
     battle.table ??= new S07Stage(viewer, battle);
     battle.table.show(scene);
   } else battle.table?.hide();
+  battle.tactical ??= new TacticalOverlay(viewer, battle);
+  battle.tactical.show(scene);
   sceneEffectIndex = 0;
   applyDueSceneEffects();
-  directShot(viewer, battle, scene, 0);
+  directShot(viewer, battle, scene, 0, sceneBridge);
   selectFeature(null);
   if (!options.continuous || narrationAudio?.paused) startNarrationAtScene();
 }
@@ -872,11 +924,14 @@ function enterSceneMode(index = 0) {
 function exitSceneMode() {
   if (!state.battle || !state.viewer) return;
   state.manualCamera = false;
+  sceneBridge = null;
   stopNarration();
   state.sceneMode = false;
   state.scenePlaying = false;
   sceneLastTick = 0;
   state.battle.table?.hide();
+  state.battle.tactical?.hide();
+  state.battle.march?.setGhosts([]);
   state.battle.setSceneMode(false);
   state.battle.setSceneLayerMask([]);
   if (detailLayer) detailLayer.show = true;

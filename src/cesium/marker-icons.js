@@ -131,6 +131,34 @@ function sceneIcons() {
     }),
   );
 
+  // 隐蔽集结：虚线圆环 + “隐”字，表示主力潜伏山谷而非缺失。
+  icons.set(
+    "场景-隐蔽",
+    canvasTexture(64, (ctx, size) => {
+      ctx.clearRect(0, 0, size, size);
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.41, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(38, 62, 46, 0.72)";
+      ctx.fill();
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#9fc7a5";
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'bold 26px "Microsoft YaHei", "SimHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#d9f0dc";
+      ctx.fillText("隐", size / 2, size / 2 + 1);
+    }),
+  );
+
+  // 佯攻示形：琥珀红徽记 + “佯”字，与隐蔽主力形成反差。
+  icons.set(
+    "场景-佯攻",
+    textBadge("佯", { fill: "#5a2415", stroke: "#f0b34f", color: "#ffe7ad" }),
+  );
+
   return icons;
 }
 

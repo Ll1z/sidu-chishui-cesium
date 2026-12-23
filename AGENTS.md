@@ -80,6 +80,7 @@ src/cesium/
   route-animation.js       路线箭头动画
   march-overlay.js         屏幕空间行军箭头覆盖层（按原始路线方向绘制）
   unit-art.js              行军部队插画/番号徽章：unitIds()、UnitArt、placeUnits()
+  tactical-overlay.js      S03/S04/S09/S13 贴地战术特写（TacticalOverlay：show/hide/update）
   director.js              导演镜头：cues/shots 时间码与 directShot 取景
   river-table.js           S07 二郎滩渡河微缩沙盘（S07Stage：show/hide/update/dispose）
   boats.js                 S07 沙盘载货木船（assets/naval/fishboat-*.glb）、码头物资等
@@ -159,6 +160,8 @@ README.md                  详细功能与视觉说明
 - `lines`：`{ points, color, width, dash, label }`；`areas`：`{ lon, lat, radius, color, label }`。
 - 场景图标（渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记）在 `src/cesium/marker-icons.js` 用 canvas 绘制；渡口脉冲由 billboard 的 `scale`/`color` 回调实现，测试帧率时注意不要无限增加脉冲数量。
 - 定版观影字段：`chapter`、`place`、`heading` 用于左上角片头（SceneIntro）；`cues` 为 `[{ at, text, camera? }]`，`text` 是随 `sceneElapsed` 切换的时间码字幕，可选 `camera` 驱动导演镜头。`shots` 为 `[{ at, camera }]`，存在时优先于 `cues[].camera`（当前仅 S07）。当前 15 场的镜头全部来自 `cues`/`shots`，不再由 `effects[].camera` 驱动。
+- `tactical-overlay.js` 为 S03/S04（青杠坡）、S09（娄山关）、S13（鸭溪—白腊坎）提供贴地战术特写：本地 DEM 等高线、山脊/谷地约束、伏击与交火扇区、封锁线/突破缺口、立体棋子与兵模。`TacticalOverlay.show(scene)` 按场景选择，`update(sceneElapsed, scene)` 推进，切到其它场景或退出时 `hide()`；全部为示意表现，不是实测阵位。
+- 新版场景字段：`routes`（本场专用示意路线）、`dates`（覆盖步骤日期过滤）、`marchDelay`（延迟行军插画入场，ms）、`hidePieces`（隐藏通用行军棋子）、`orbit`（`degrees / pitchDelta / rangeScale` 的缓慢环绕镜头）。`effects[].route` 可追加本场路线。`director.js` 的逐帧镜头按与上一 cue 的间隔（65%，最长 3.2 秒）过渡；`loadScene` 通过 `sceneBridge` 从上一场当前 pose 接续（通常 1.2 秒，涉及 S07 时 0.75 秒），连续重点场景可携带 `ghosts` 路线残影。
 - 支持效果：`setLabel`、`resizeArea`、`overviewStage`、`label`、`line`、`area`（`camera` 已从场景效果迁移到 cues/shots）。
 - S07 沙盘：`src/cesium/river-table.js` 的 `S07Stage` 挂在 `battle.table`（仅 S07 显示，切场/退出/销毁时隐藏或释放）；`boats.js` 放入 4 艘 `assets/naval/fishboat-*.glb` 和码头物资；浮桥使用 4 段 `assets/naval/sf40-pontoon.glb`；`buildSoldiers` 异步加载 `assets/soldier-1935.glb` 的 8 名带 March 骨骼动画的行军士兵（`dispose` 时移除模型 primitive）；`public/assets/m2.glb` 为沙盘内的轻量模型。全部道具为示意，并非精确历史建筑/装备阵位。
 - `overview:true` 用四阶段全部红军行动/进攻路线做总览（当前 54 条，按阶段分色并逐阶段高亮；未包含国民党军路线，见 `BattleScene.setOverview`）。
@@ -223,12 +226,13 @@ README.md                  详细功能与视觉说明
 - 场景内多镜头由 `director.js` 读取 `cues[].camera`（一般场景）或 `shots[]`（S07）；`effects` 仍负责标签、线、面与区域的时间轴变化。
 - `march-overlay.js` 在屏幕空间绘制行军箭头（按原始路线方向、间隔与流速仅示意）；`battle.march.pick(position)` 参与场景点击选中。
 - `unit-art.js` 为行军路线提供部队番号徽章与行进插画：`unitIds()` 将要素名称/类别映射为 `r1/r3/r5/r9/rHQ` 或 `bSC/bHN/bGZ/bYN/bC`；`UnitArt` 缓存 `assets/insignia/{A,B,C,T}-*.png`；`placeUnits()` 负责徽章、旗标与行军队列避让。`march.clock` 由 store 提供，与推演/场景时钟同步；`march.pickBadge(position)` 优先选中徽章对应要素。`?pieces=0` 可关闭行进插画。
+- `tactical-overlay.js` 的 `TacticalOverlay` 挂在 `battle.tactical`：`show(scene)` 清空旧实体与模型，仅 S03/S04/S09/S13 构建；`update(elapsed, scene)` 由 `applyDueSceneEffects` 调用同步模型位置、动作和时间轴可见性；`hide()` 清空并关闭其 `CustomDataSource`。模型棋子复用 `public/assets/soldier-1935.glb` 的 March 动画，全部只作示意。
 - 不要恢复“所有路线每帧用 Entity CallbackProperty 重建”的旧方案：实测会严重卡顿。
 
 ### 6.4 场景转场与镜头（定版观影）
 
-- 场景镜头由 `src/cesium/director.js` 的 `shotAt(scene, ms)` / `directShot(viewer, battle, scene, elapsed)` 按 `sceneElapsed` 直接求值：`shots` 存在时优先，否则用 `cues[].camera`；每个带 `camera` 的 cue 会在 `at` 前 `min(3600, at*0.7)` ms 内从上一机位缓动到新机位（`prefers-reduced-motion` 时直接切换）。镜头高度优先 `scene.camera.height`，默认取 `battle.elevation(lon, lat) * exaggeration`；取景按画布宽高比自适应。
-- 切场不做长飞行、不盖黑幕：`loadScene` 立即 `applyScene` 并用 0ms 的导演机位取景。**保留**用户手动镜头：场景模式 pointerdown/wheel 会把 `state.manualCamera=true`，滚轮/缩放按钮同样接管；`resetView` 或「返回导演镜头」回到当前时点的导演机位。推演步骤仍用 `frameStep`（含 `battleArea` 交战区中心和 `targetHeight`，`QUINTIC_IN_OUT` 缓动）。
+- 场景镜头由 `src/cesium/director.js` 的 `shotAt(scene, ms)` / `directShot(viewer, battle, scene, elapsed, bridge)` 按 `sceneElapsed` 直接求值：`shots` 存在时优先，否则用 `cues[].camera`；每个带 `camera` 的 cue 会在 `at` 前按与上一 cue 的间隔（`max(800, at-prevAt)*0.65`，最长 3200ms）缓动（`prefers-reduced-motion` 时直接切换）。`scene.orbit`（`degrees/pitchDelta/rangeScale`）在整场叠加缓慢环绕。镜头高度优先 `scene.camera.height`，默认取 `battle.elevation(lon, lat) * exaggeration`；取景按画布宽高比自适应。
+- 切场不做长飞行、不盖黑幕：`loadScene` 立即 `applyScene`，并把上一场当前 pose 作为 `sceneBridge.fromPose` 交给 `directShot`，在新场前 1.2s（涉及 S07 时 0.75s）内缓动接续；连续重点场景用 `march.snapshotRedRoutes()/setGhosts()` 携带上一段红军路线残影。**保留**用户手动镜头：场景模式 pointerdown/wheel 会把 `state.manualCamera=true` 并取消 bridge，滚轮/缩放按钮同样接管；`resetView` 或「返回导演镜头」回到当前时点的导演机位。推演步骤仍用 `frameStep`（含 `battleArea` 交战区中心和 `targetHeight`，`QUINTIC_IN_OUT` 缓动）。
 - `.scene-fade` 黑屏遮罩已移除，不要恢复；场景卡/字幕有淡入动画。
 - 界面隐藏 Cesium 水印条和右下角版权行；署名与第三方许可见 README“许可与来源”。
 

@@ -141,19 +141,20 @@ export async function createViewer(
  */
 export function frameStep(viewer, step, tilted, animate = true, duration = 0.9) {
   let options = step?.camera;
-  // 推演的局部战斗用已核对的交战区取景。场景演示仍沿用独立分镜。
+  const aspect = viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight);
+  const fit = Math.max(1, aspect / 2.05, Math.min(1.55, 0.86 / aspect));
+  // 推演的局部战斗用已核对的交战区取景，同时兼顾外围进军路线与原定航向。
   if (options && step.battleArea?.radius) {
     const { lon, lat, radius } = step.battleArea;
-    const aspect = viewer.canvas.clientWidth / Math.max(1, viewer.canvas.clientHeight);
-    const fit = Math.max(1, aspect / 2, 0.85 / aspect);
-    options = { ...options, lon, lat, range: radius * 4.2 * fit, pitch: -46 };
+    const range = Math.max(radius * 5.2, (options.range || 0) * 0.58) * fit;
+    options = { ...options, lon, lat, range, pitch: options.pitch ?? -48 };
   }
   if (!options) return false;
   const target = C.Cartesian3.fromDegrees(options.lon, options.lat, step.targetHeight ?? 0);
   const bounds = new C.BoundingSphere(target, 1);
   const pitch = tilted ? (options.pitch ?? -52) : -89.9;
   const heading = options.heading ?? 0;
-  const range = options.range ?? 120000;
+  const range = (options.range ?? 120000) * (step.battleArea?.radius ? 1 : fit);
   viewer.camera.cancelFlight();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   viewer.camera.flyToBoundingSphere(bounds, {

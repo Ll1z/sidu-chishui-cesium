@@ -109,7 +109,7 @@ export class MarchOverlay {
       this.dirty=true;
       scene.requestRender();
     });
-    this.routes=[];this.overview=[];this.active=null;
+    this.routes=[];this.overview=[];this.ghosts=[];this.active=null;
     this.canvas=document.createElement("canvas");
     this.canvas.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
     this.canvas.setAttribute("aria-hidden","true");
@@ -118,7 +118,18 @@ export class MarchOverlay {
     scene.postRender.addEventListener(()=>this.draw());
   }
   clear(){this.badgeHits=[];this.routes=[];this.dirty=true;this.hits=[];}
-  add(feature,category,line,stage=null){
+  snapshotRedRoutes(){
+    return this.routes
+      .filter(r=>r.category?.startsWith("红军") && r.anchors?.length>=2)
+      .map(r=>({category:r.category,anchors:r.anchors,stops:r.stops}));
+  }
+  setGhosts(routes=[]){
+    this.ghosts=Array.isArray(routes)
+      ? routes.map(r=>({...r,zoom:null,world:null}))
+      : [];
+    this.dirty=true;
+  }
+  add(feature,category,line,stage=null,options=null){
     if(line.length<2)return;
     const vertices=line.map(([x,y])=>[x,y,this.battle.elevation(x,y)]);
     // Suppress intermediate height ripples without moving either geographic endpoint.
@@ -143,7 +154,17 @@ export class MarchOverlay {
       this.art.get("T",id);
       this.art.get("C",id);
     }
+    const name = feature.properties?.name || "";
+    const tacticalState = options?.state || (
+      (options?.dashed && /佯|牵制|诱|疑/.test(name)) ? "feint" :
+      ((options?.alpha !== undefined && options.alpha <= 0.72) || /夜|潜|隐/.test(name)) ? "stealth" :
+      (category.includes("进攻") || /突击|强攻|伏击|阻击|激战|围攻|夺/.test(name)) ? "combat" :
+      "normal"
+    );
     (stage===null?this.routes:this.overview).push({feature,category,stage,ids,
+      dashed:Boolean(options?.dashed),
+      alpha:options?.alpha,
+      tacticalState,
       anchors:verticesKept.map(v=>anchors[v.i]),
       stops:verticesKept.map(v=>stops[v.i]/total),
       destination:line.at(-1).slice(0,2).join(","), offsets:new Map()});
@@ -184,12 +205,22 @@ export class MarchOverlay {
     const [elapsed,duration,running]=this.clock?.() ?? [9000,9000,false];
     const animate=this.art.pieces && battle.animation.moving && !wide
       && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const phase=animate?Math.min(1,elapsed/Math.min(6300,duration*.88)):1;
+    const marchSpan=battle.sceneMode
+      ? Math.max(4800,Math.min(15500,duration*.86))
+      : Math.min(7200,Math.max(4200,duration*.86));
+    const phase=animate?Math.min(1,elapsed/marchSpan):1;
     const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
-    const travel=smooth((phase-.055)/.835);
+    const travel=smooth((phase-.04)/.85);
     this.turn=1-smooth((phase-.89)/.11);
-    if(routes.length && phase<1 && running)scene.requestRender();
-    const stamp=[phase,w,h,scale,zoom,this.active,progress,battle.sceneMode,
+    this.phase=phase;
+    this.travel=travel;
+    this.elapsed=elapsed;
+    this.running=Boolean(running);
+    this.camHeight=cam.positionCartographic.height;
+    const hasLivePulse=animate && running && routes.some(r=>r.tacticalState==="combat");
+    if(routes.length && running && (phase<1 || hasLivePulse))scene.requestRender();
+    const pulseTick=hasLivePulse?Math.floor(elapsed/75):0;
+    const stamp=[phase,pulseTick,w,h,scale,zoom,this.active,progress,battle.sceneMode,this.ghosts.length,
       ...Array.from(battle.layers.values(),s=>Number(s.show))].join("|");
     if(!this.dirty && this.stamp===stamp && this.selection===battle.selected &&
       C.Matrix4.equals(this.matrix,cam.viewMatrix) && C.Matrix4.equals(this.projection,cam.frustum.projectionMatrix))return;
@@ -201,9 +232,51 @@ export class MarchOverlay {
     }
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);
     this.hits=[];this.badgeHits=[];
-    if(!routes.length)return;
+    const hasGhosts=!wide && battle.sceneMode && this.ghosts.length>0;
+    if(!routes.length && !hasGhosts)return;
     const level=Math.max(0,Math.min(1,(90000-cam.positionCartographic.height)/56000));
     const local=!wide&&level>.4;
+    if(hasGhosts){
+      for(const ghost of this.ghosts){
+        if(ghost.zoom!==zoom){
+          ghost.zoom=zoom;
+          ghost.world=ghost.anchors.map(([lon,lat,z])=>C.Cartesian3.fromDegrees(lon,lat,z*zoom+18));
+        }
+        let prev,chunk=[];
+        const drawGhost=()=>{
+          if(chunk.length>1){
+            const p=curve(chunk,level),len=p.at(-1).s;
+            if(len>10){
+              const gw=Math.min(len*.08,2.4+3.2*level);
+              const {shaft,path}=glyph(p,len,gw,len>36,false);
+              ctx.save();ctx.lineJoin="round";ctx.lineCap="butt";
+              ctx.setLineDash([gw*2.4,gw*1.7]);
+              ctx.globalAlpha=.16;
+              ctx.strokeStyle=ctx.fillStyle="#ffebbc";
+              ctx.lineWidth=gw+1.6;ctx.stroke(shaft);ctx.fill(path);
+              ctx.globalAlpha=.28;
+              ctx.strokeStyle=ctx.fillStyle="#d85a3f";
+              ctx.lineWidth=gw;ctx.stroke(shaft);ctx.fill(path);
+              ctx.restore();
+            }
+          }
+          chunk=[];
+        };
+        for(const [index,v] of ghost.world.entries()){
+          const forward=C.Cartesian3.dot(C.Cartesian3.subtract(v,cam.positionWC,new C.Cartesian3()),cam.directionWC)>1;
+          const projected=forward?scene.cartesianToCanvasCoordinates(v):null;
+          const q=projected&&{x:projected.x,y:projected.y,t:ghost.stops[index]};
+          const pair=prev&&q&&clip(prev,q,w,h);
+          if(pair){
+            if(chunk.length&&distance(chunk.at(-1),pair[0])>1)drawGhost();
+            if(!chunk.length)chunk.push(pair[0]);
+            chunk.push(pair[1]);
+          }else drawGhost();
+          prev=q;
+        }
+        drawGhost();
+      }
+    }
     const parts=[];
     for(const route of routes){
       if(!wide&&!battle.layers.get(route.category)?.show)continue;
@@ -244,11 +317,11 @@ export class MarchOverlay {
       if(end<5)continue;
       const edge=q=>Math.min(q.x,w-q.x,q.y,h-q.y)<2;
       const tip=!muted&&end>26&&(!edge(p.at(-1))||end<len);
-      const {shaft,path}=glyph(p,end,width,tip,local&&!edge(p[0])&&end>60&&!retreat);
+      const {shaft,path}=glyph(p,end,width,tip,local&&!edge(p[0])&&end>60&&!retreat&&!route.dashed);
       const ink=wide?colors[stage]:red?(attack?"#bd2419":"#cb3922"):"#245783";
       ctx.save();ctx.lineJoin="round";ctx.lineCap="butt";
-      ctx.globalAlpha=muted?.27:.95;
-      if(retreat)ctx.setLineDash([width*1.9,width*.85]);
+      ctx.globalAlpha=muted?.27:(route.alpha??.95);
+      if(retreat||route.dashed)ctx.setLineDash([width*1.9,width*.85]);
       for(const [extra,color] of [[3.5,"#32251590"],[2.1,"#ffebbc"],[0,ink]]){
         if(muted&&extra)continue;
         ctx.strokeStyle=ctx.fillStyle=feature===battle.selected&&!extra?"#f7ac22":color;
@@ -261,7 +334,7 @@ export class MarchOverlay {
         this.hits.push({shaft,path,width,feature});
       }
       // The recap compares four strategic directions, not individual units.
-      if(!wide && (route.ids.length ? this.art.pieces || end>53 : end>125)){
+      if(!wide && (route.ids.length ? this.art.pieces || end>53 : (this.art.pieces ? end>45 : end>125))){
         const along=t=>{
           if(t<p[0].t-1e-8 || t>p.at(-1).t+1e-8)return null;
           let i=1;
@@ -269,7 +342,7 @@ export class MarchOverlay {
           const a=p[i-1],b=p[i];
           return a.s+(b.s-a.s)*(t-a.t)/(b.t-a.t||1);
         };
-        labels.push({route,p,end,ink,pos:along(travel),middle:along(.5)??end/2,name:feature.properties.name||category,ids:route.ids,feature,at:sample});
+        labels.push({route,p,end,ink,pos:along(travel),along,travel,middle:along(.5)??end/2,name:feature.properties.name||category,ids:route.ids,feature,at:sample});
       }
     }
     const blend=Math.max(0,Math.min(1,(108000-cam.positionCartographic.height)/46000));

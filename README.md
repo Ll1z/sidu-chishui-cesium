@@ -80,7 +80,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 ### 定版观影界面与导演镜头
 
 - 场景模式使用电影化覆盖层：`chapter / place / heading` 显示在左上，时间码字幕取自 `cues[].text`，底部显示总时间码和按场景时长加权的 15 段进度条；地图仍可拖拽、缩放。
-- 镜头由 `src/cesium/director.js` 按 `sceneElapsed` 直接求值：一般场景用 `cues[].camera`，S07 用 `shots[]`（优先于 cues）做多镜头。镜头会在目标时间点前平滑过渡（最长 3.6 秒，默认按 `at × 0.7`），随暂停、倍速与跳场保持对齐。
+- 镜头由 `src/cesium/director.js` 按 `sceneElapsed` 直接求值：一般场景用 `cues[].camera`，S07 用 `shots[]`（优先于 cues）做多镜头。镜头会在目标时间点前按与上一 cue 的间隔过渡（间隔的 65%，最长 3.2 秒），随暂停、倍速与跳场保持对齐；部分场景可用 `orbit`（`degrees / pitchDelta / rangeScale`）做缓慢环绕。
 - 拖拽或滚轮会切到手动镜头；此时点「返回导演镜头」或地图的 ⌖ 按钮，可回到当前时点的导演机位。
 
 ### 事件取景与方向标记
@@ -91,7 +91,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 ### 平滑转场与线条生长
 
-- 场景切换**不使用黑屏遮罩，也不再启动长距离相机飞行**：`loadScene` 立即应用新场景，由导演按该场景 0ms 的镜头直接取景，字幕和场景卡淡入；推演步骤仍使用 `frameStep` 的平滑飞行。
+- 场景切换**不使用黑屏遮罩，也不启动长距离相机飞行**：`loadScene` 立即应用新场景，导演机位从上一场当前 pose 平滑接续到新场镜头（通常 1.2 秒，涉及 S07 时 0.75 秒），字幕和场景卡淡入；连续相邻重点场景之间可保留上一段红军路线的残影；推演步骤仍使用 `frameStep` 的平滑飞行。
 - 场景内镜头变化来自 `cues[].camera` / `shots[]` 时间码（见上）；镜头变化属于示意表现，不代表精确路线或时间。
 - **主行军路线**用一条金色发光预览线从起点逐段延伸（约 2.4 秒），重点路线前端带随行军方向旋转的箭头；其他路线和作战要素随相机切换完成更新。
 - 行军线生长期间暂时隐藏路线箭头；生长完成后箭头恢复。步骤模式下路线标签同样等生长结束后再出现，避免标签先于线条到达。
@@ -101,7 +101,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 ### 场景界面与数据
 - 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
-- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加标签、线或面。定版观影另有 `chapter`、`place`、`heading`、`cues`（`{ at, text, camera? }`，旁白字幕与镜头时间码）以及可选的 `shots`（`[{ at, camera }]`，镜头轨迹，S07 使用）。
+- 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加标签、线、面以及 `route`。定版观影另有 `chapter`、`place`、`heading`、`cues`（`{ at, text, camera? }`，旁白字幕与镜头时间码）以及可选的 `shots`（`[{ at, camera }]`，镜头轨迹，S07 使用）。新版还可选 `routes`（本场专用的示意路线）、`dates`（覆盖步骤日期过滤）、`marchDelay`（延迟行军插画入场）、`hidePieces`（隐藏通用行军棋子）、`orbit`（缓慢环绕镜头）。
 - `symbols` 用于场景图标：渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记等；纹理由 `src/cesium/marker-icons.js` 的 canvas 绘制生成。
 - `scenes.json` 顶层 `narration` 配置旁白：`src`（`assets/audio/narration-3m34s.mp3`）、`title`、`source`（`FILE/配音_3分34秒.mp3`）、`duration`、`enabledByDefault`、`volume`。场景总时长 214 秒与音频长度一致；详见 [NARRATION.md](NARRATION.md)。
 
@@ -127,6 +127,10 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 微缩渡河沙盘多镜头、S09 多镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。**场景旁白已接入**：使用 FILE 定版的 3 分 34 秒录音，可随时开关；台词与时间码见 [NARRATION.md](NARRATION.md)。SRT 字幕文件、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
 
 S07「二郎滩：窄岸背水」使用 `src/cesium/river-table.js` 的 `S07Stage`（配合 `boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb` 与 `public/assets/m2.glb`）在二郎滩上空搭微缩渡河沙盘：地形、浮桥桥板与索具、村落等为程序化几何/贴图，载货木船、四段浮桥舟体和八名行军士兵为本地 GLB 模型，并按旁白时间码过桥、行军。全部道具与动作均为示意，不是精确历史建筑、装备或阵位；其余 14 场不启用该沙盘。
+
+### 重点场景的立体战术特写
+
+`src/cesium/tactical-overlay.js` 的 `TacticalOverlay` 为 S03/S04（青杠坡）、S09（娄山关）、S13（鸭溪—白腊坎）叠加贴合本地 DEM 高程的战术特写：等高线、山脊/谷地约束、伏击与交火扇区、封锁线与突破缺口、立体兵棋棋子及随旁白推进的动作。它们由 `sceneElapsed` 驱动，切到不支持的场景即隐藏；这些阵地、射界、动作与棋子均为示意化表现，不是实测阵位或精确交战边界。
 
 场景镜头和高程按 `scenes.json` 调整，例如 `detailBase:false` 的远景场景切换到区域底图，`hideAssembly` 隐藏普通集结地域，`overview:true` 铺入四阶段 54 条红军路线做四次路线总览。
 
@@ -208,6 +212,8 @@ src/
     director.js            导演镜头：cues/shots 时间码与 director 取景
     river-table.js         S07 二郎滩渡河微缩沙盘（S07Stage）
     boats.js               沙盘载货木船（assets/naval/fishboat-*.glb）、码头物资等
+    tactical-overlay.js    S03/S04/S09/S13 重点战斗的貼地战术特写与立体棋子
+    unit-art.js            行军部队番号徽章、行军插画与避让
     marker-icons.js        战役节点 SVG 预渲染为 canvas 纹理
     layers.js              图层分类、配色、图例
   styles/

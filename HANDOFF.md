@@ -1,7 +1,7 @@
 # HANDOFF.md · 当前状态交接
 
 > 用途：会话/上下文压缩、换设备、换 agent 时，先读本文件，再读 `AGENTS.md`、`PROJECT_STATUS.md`、`README.md`，最后核对 `git status` / `git log` 和线上站点。
-> 更新时间：2026-12-21（部队番号徽章与行军插画更新）
+> 更新时间：2026-12-23（重点战役立体战术特写与行军叙事升级）
 > 线上站点：<https://sidu-chishui-cesium.netlify.app>
 > 主仓库：<https://gitee.com/li-longzhou/sidu-chishui-cesium>
 > 自动部署镜像：<https://github.com/Ll1z/sidu-chishui-cesium>
@@ -19,6 +19,9 @@
 - FABDEM（2026-12-18 扩展）：核心区 1 角秒约 105.85–106.97°E、27.50–28.50°N；外围 13 块 3 角秒 `extent-N*E*` 网格覆盖约 102–108°E、26–30°N。高程为 gzip 逐行差分 Int16，浏览器需 `DecompressionStream`；服务器把 `.bin` 当普通二进制提供，不要加 `Content-Encoding: gzip`。重建脚本 `scripts/build_fabdem.py`（调用 `build_extent.py`、`fabdem_style.py`），原始 TIFF 本地放 `public/terrain/` 并被 `.gitignore` 排除。
 - 行军箭头：`march-overlay.js` 屏幕空间覆盖层按原始路线方向绘制；路线生长期间隐藏箭头，生长完成后出现（`route-animation.js` 同步调整）。
 - 行军部队插画（2026-12-21 晚）：新增 `src/cesium/unit-art.js` 与 `public/assets/insignia/` 50 张 PNG。`unitIds()` 把原始要素别名映射为红军一/三/五/九军团、军委纵队和国民党军川/湘/黔/滇/中央军；`placeUnits()` 绘制行进队列、番号徽章和旗标，`march.pickBadge()` 可点击定位对应要素，`march.clock` 随推演/场景时钟同步。`?pieces=0` 可关闭行进插画。徽章与队列均为画面示意，不改原始 GeoJSON 属性。
+- 立体战术特写（2026-12-23）：新增 `src/cesium/tactical-overlay.js`（`TacticalOverlay`，挂 `battle.tactical`），为 S03/S04 青杠坡、S09 娄山关、S13 鸭溪—白腊坎叠加 DEM 等高线、山脊/谷地约束、伏击/交火扇区、封锁线/突破缺口与立体棋子（复用 `soldier-1935.glb`）。`show/update/hide` 由 store 接入，只有这 4 场显示；阵地/射界/动作均为示意。
+- 行军与镜头升级：`unit-art.js` 新增通用棋子、多路纵队、图标/隐蔽/佯攻状态与更多避让；`march-overlay.js` 新增 `unit-art` 集成、路线残影（`snapshotRedRoutes`/`setGhosts`）、战术状态与 `marchDelay`。`director.js` 改为 65% span 过渡（最长 3.2s）并支持 `orbit`、`sceneBridge` 从上一场镜头接续；`loadScene` 会对连续重点场景携带 ghosts。场景新增 `routes`、`dates`、`hidePieces`、`marchDelay`、`orbit` 字段；`operations.json` 仅调整若干 steps 的观察镜头（未改路线/日期/部队/战果）。
+- 本轮验证：2026-12-23 修改后 `npm run build` 通过；最新战术特写与转场尚未在浏览器逐场回归。
 - 构建：已采用 Gitee `master` 的 Node 25 兼容修复——`vite.config.js` 显式递归复制 `public/`、跳过 `_FABDEM_*.tif(f)`，不再用会崩溃的 `fs.cpSync`；`public/terrain/catalog.json` 仍是运行时清单。
 - 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。
@@ -48,6 +51,7 @@
 | 导演镜头 | `src/cesium/director.js`（`shotAt` / `directShot`） |
 | 场景 UI | `src/components/SceneIntro.vue`、`ScenePlayer.vue`、`CoverView.vue`、`styles/film.css` |
 | S07 渡河沙盘 | `src/cesium/river-table.js`（`S07Stage`）、`src/cesium/boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb`、`public/assets/m2.glb` |
+| 重点战斗战术特写 | `src/cesium/tactical-overlay.js`（`battle.tactical`，S03/S04/S09/S13） |
 | 行军箭头 | `src/cesium/march-overlay.js`、`src/cesium/route-animation.js` |
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js` |
 | FABDEM 地形 | `src/cesium/terrain.js`、`public/terrain/catalog.json`、`scripts/build_fabdem.py`、`scripts/build_extent.py`、`scripts/fabdem_style.py` |

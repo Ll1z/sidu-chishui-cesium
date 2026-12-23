@@ -19,19 +19,53 @@ export function shotAt(scene, ms) {
   let pose = scene.camera, previousAt = 0;
   for (const cue of scene.shots || scene.cues || []) {
     if (!cue.camera) continue;
-    const duration = Math.min(3600, cue.at * 0.7, scene.shots ? cue.at - previousAt : Infinity);
+    const span = Math.max(800, cue.at - previousAt);
+    const duration = Math.min(3200, span * 0.65);
     if (ms < cue.at - duration) break;
-    if (ms < cue.at)
-      return reduced.matches ? pose : glide(pose, cue.camera, 1 - (cue.at - ms) / duration);
+    if (ms < cue.at) {
+      pose = reduced.matches ? pose : glide(pose, cue.camera, 1 - (cue.at - ms) / duration);
+      break;
+    }
     previousAt = cue.at;
     pose = cue.camera;
+  }
+  if (scene.orbit && !reduced.matches) {
+    const total = Math.max(1000, scene.duration || 10000);
+    const t = Math.max(0, Math.min(1, ms / total));
+    // Smooth sinusoidal-eased continuous orbit sweep around the valley center
+    const k = t * t * (3 - 2 * t);
+    const deg = scene.orbit.degrees ?? 0;
+    const pitchDelta = scene.orbit.pitchDelta ?? 0;
+    const rangeFactor = scene.orbit.rangeScale
+      ? Math.pow(scene.orbit.rangeScale, k)
+      : 1;
+    pose = {
+      ...pose,
+      heading: pose.heading + deg * k,
+      pitch: pose.pitch + pitchDelta * k,
+      range: pose.range * rangeFactor,
+    };
   }
   return pose;
 }
 
-export function directShot(viewer, battle, scene, elapsed) {
-  const { lon, lat, heading, pitch, range, height: shotHeight } = shotAt(scene, elapsed);
-  const height = scene.camera.height != null ? shotHeight : battle.elevation(lon, lat) * (scene.exaggeration ?? 1);
+export function directShot(viewer, battle, scene, elapsed, bridge = null) {
+  const raw = shotAt(scene, elapsed);
+  const rawHeight =
+    scene.camera.height != null
+      ? raw.height
+      : battle.elevation(raw.lon, raw.lat) * (scene.exaggeration ?? 1);
+  let pose = { ...raw, height: rawHeight };
+  if (
+    bridge?.fromPose &&
+    bridge.duration > 0 &&
+    elapsed < bridge.duration &&
+    !reduced.matches
+  ) {
+    const t = Math.max(0, Math.min(1, elapsed / bridge.duration));
+    pose = glide(bridge.fromPose, pose, t);
+  }
+  const { lon, lat, heading, pitch, range, height } = pose;
   const target = C.Cartesian3.fromDegrees(lon, lat, height);
   const canvas = viewer.canvas;
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
@@ -41,5 +75,6 @@ export function directShot(viewer, battle, scene, elapsed) {
   ));
   // Return to world coordinates to keep free orbit and globe picking available.
   viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
+  battle.labelsDirty = true;
   viewer.scene.requestRender();
 }
