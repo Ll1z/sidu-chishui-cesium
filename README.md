@@ -74,7 +74,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 - 封面「观看演示 03:34」直接进入 S01 开始放映；「自由推演」进入 23 步战役推演。
 - 顶部“场景演示”进入，退出后回到 23 步推演。
 - 15 个场景共 3 分 34 秒，支持播放/暂停、上一场/下一场、点击分段跳转、1×/1.5×/2× 倍速。
-- **旁白**：默认开启，使用 `FILE/配音_3分34秒.mp3` 定版录音，15 场时长与 FILE 分镜逐镜对齐；底部“旁白”按钮或 `M` 键可随时开关，开关状态跨场景保持。旁白跟随播放/暂停、倍速与页面可见性；自动连播到下一场时保持连续，手动切场时按该场起点重新对齐。若浏览器拦截自动播放，按钮会显示“开旁白”，点一次即可开启。
+- **旁白**：默认开启。当前为 2026-12-23 按现有 45 条字幕与 214 秒节奏重配的 AI 纪录片男声（`public/assets/audio/narration-3m34s-deep.mp3`；云健声线，近似《伟大的卫国战争》解说风格，**非谢猛原声、非原片录音**；原 `FILE/配音_3分34秒.mp3` 定版录音保留作回退）。底部“旁白”按钮或 `M` 键可随时开关，开关状态跨场景保持。旁白跟随播放/暂停、倍速与页面可见性；自动连播到下一场时保持连续，手动切场时按该场起点重新对齐。若浏览器拦截自动播放，按钮会显示“开旁白”，点一次即可开启。详见 [NARRATION.md](NARRATION.md)。
 - 键盘：`空格` 播放/暂停，`←` / `→` 上一场/下一场，`M` 开关旁白，`Esc` 退出场景。
 
 ### 定版观影界面与导演镜头
@@ -104,7 +104,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 - 场景模式隐藏侧栏和阶段时间轴，只保留场景卡、场景控制台和地图；用户仍可自由缩放/旋转。
 - 数据在 `public/data/scenes.json`，每个场景包含：`camera`、`duration`、`exaggeration`、`caption`、`data`、`labels`、`symbols`、`lines`、`areas`、`categories`、`hideRoutes`、`hideMarkers`、`effects` 等字段；`effects` 可按时间追加标签、线、面以及 `route`。定版观影另有 `chapter`、`place`、`heading`、`cues`（`{ at, text, camera? }`，旁白字幕与镜头时间码）以及可选的 `shots`（`[{ at, camera }]`，镜头轨迹，S07 使用）。新版还可选 `routes`（本场专用的示意路线）、`dates`（覆盖步骤日期过滤）、`marchDelay`（延迟行军插画入场）、`hidePieces`（隐藏通用行军棋子）、`orbit`（缓慢环绕镜头）、`mood`（`dawn` / `night` 场景氛围）。
 - `symbols` 用于场景图标：渡口脉冲环、黄色隘口三角、浮桥桥体、盐船/昼渡徽记等；纹理由 `src/cesium/marker-icons.js` 的 canvas 绘制生成。
-- `scenes.json` 顶层 `narration` 配置旁白：`src`（`assets/audio/narration-3m34s.mp3`）、`title`、`source`（`FILE/配音_3分34秒.mp3`）、`duration`、`enabledByDefault`、`volume`。场景总时长 214 秒与音频长度一致；详见 [NARRATION.md](NARRATION.md)。
+- `scenes.json` 顶层 `narration` 配置旁白：`src`（当前 `assets/audio/narration-3m34s-deep.mp3`；旧版为 `narration-3m34s.mp3`）、`title`、`source`（当前为 AI 重配说明；旧源为 `FILE/配音_3分34秒.mp3`）、`duration`、`enabledByDefault`、`volume`。场景总时长 214 秒与音频长度一致；详见 [NARRATION.md](NARRATION.md)。
 
 场景内容对应 FILE 的 15 镜：
 
@@ -125,7 +125,7 @@ FILE 文件夹里的 15 镜脚本被改造成**可交互的场景演示**，不�
 
 当前场景模式的第一版重点是：场景镜头、高程夸张、场景说明、数据条、关键点位/路线/区域标注、15 段进度控制，以及按时间触发的场景特效：青杠坡口袋面收紧（S03）、敌军 4→8 个团标签跳变（S04）、一渡/茅台浮桥逐次出现（S05/S10）、古蔺隐蔽区与佯动线出现（S11）、鸭溪—白腊坎封锁线出现（S13）、四次路线逐阶段高亮（S14），以及 S07/S09 的相机推近/俯视。
 
-P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 微缩渡河沙盘多镜头、S09 多镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。**场景旁白已接入**：使用 FILE 定版的 3 分 34 秒录音，可随时开关；台词与时间码见 [NARRATION.md](NARRATION.md)。SRT 字幕文件、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
+P1 场景增强已补入：渡口脉冲环（S02/S05/S06/S12）、黄色隘口三角（S08/S09）、浮桥桥体徽记（S05/S10）、盐船与“昼”字徽记（S10）、S14 路线编号、S07 微缩渡河沙盘多镜头、S09 多镜头（关前→小尖山→遵义方向）、S11 川南方向提示、S12 旧渡口再次点亮提示；S03 口袋标签随收紧更新；S14 铺入 54 条红军路线并逐阶段高亮；全部红军行动/进攻路线都会进入金色预览生长。**场景旁白**：当前为按现有字幕与节奏重配的 AI 纪录片男声（近似《伟大的卫国战争》解说风格，非谢猛原声；原 FILE 定版 3 分 34 秒录音保留为回退），可随时开关；台词与时间码见 [NARRATION.md](NARRATION.md)。SRT 字幕文件、素材卡片和 4:04 成片仍属于 FILE 的后期交付流程，不在交互系统内实现。
 
 S07「二郎滩：窄岸背水」使用 `src/cesium/river-table.js` 的 `S07Stage`（配合 `boats.js`、`public/assets/naval/*.glb`、`public/assets/soldier-1935.glb` 与 `public/assets/m2.glb`）在二郎滩上空搭微缩渡河沙盘：地形、浮桥桥板与索具、村落等为程序化几何/贴图，载货木船、四段浮桥舟体和八名行军士兵为本地 GLB 模型，并按旁白时间码过桥、行军。全部道具与动作均为示意，不是精确历史建筑、装备或阵位；其余 14 场不启用该沙盘。
 
@@ -371,4 +371,4 @@ py -3 preview.py       # 零依赖 Python 预览，服务 dist/
 
 本项目代码采用 **MIT License**，Copyright (c) 2026 li-longzhou，完整文本见 [LICENSE](LICENSE)。
 
-CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。历史地貌底图由 Mapzen 高程瓦片与区域专题影像生成；专题数据与原始区域影像来自天地图长征专题；可选的全球影像、行政注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；外围高程来自 Mapzen Terrain Tiles，核心区使用 FABDEM V1-2。使用与再分发请遵循各自来源的要求。场景旁白来自 `FILE/配音_3分34秒.mp3`（项目已收录的定版录音），运行时副本为 `public/assets/audio/narration-3m34s.mp3`，用途与台词说明见 [NARRATION.md](NARRATION.md)。
+CesiumJS 以 Apache 2.0 许可分发，许可与第三方声明见 `public/vendor/Cesium-LICENSE.md`、`public/vendor/ThirdParty.json`。历史地貌底图由 Mapzen 高程瓦片与区域专题影像生成；专题数据与原始区域影像来自天地图长征专题；可选的全球影像、行政注记和省级境界来自天地图 WMTS，需遵守天地图服务条款与配额；外围高程来自 Mapzen Terrain Tiles，核心区使用 FABDEM V1-2。使用与再分发请遵循各自来源的要求。场景旁白：原定版录音来自 `FILE/配音_3分34秒.mp3`（保留为回退，运行时副本 `public/assets/audio/narration-3m34s.mp3`）；当前运行版为 2026-12-23 使用 Microsoft Edge TTS 云健声线重配的近似男声（`public/assets/audio/narration-3m34s-deep.mp3`，非谢猛原声、非原片录音），使用或再分发前请核对相关服务条款；用途与台词说明见 [NARRATION.md](NARRATION.md)。

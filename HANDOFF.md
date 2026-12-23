@@ -26,7 +26,7 @@
 - 构建：已采用 Gitee `master` 的 Node 25 兼容修复——`vite.config.js` 显式递归复制 `public/`、跳过 `_FABDEM_*.tif(f)`，不再用会崩溃的 `fs.cpSync`；`public/terrain/catalog.json` 仍是运行时清单。
 - 已整合 Gitee 远端 2026-12-17/18 的 5 个提交（fabdem 核心、Node 25 修复、部署验证、SSH 迁移文档）；`SERVER_MIGRATION.md` 保留在仓库，README 顶部有链接。
 - 自动部署：Gitee `master` → GitHub 镜像 `Ll1z/sidu-chishui-cesium` → GitHub Actions → Netlify，每 5 分钟检查；push 后约 5–10 分钟上线。
-- 场景旁白：FILE 定版 3:34 录音，默认开启；`M` 或底部按钮开关。自动连播保持旁白连续，手动切场按该场起点对齐；自动播放被拦截时置 `narrationBlocked`，点「开旁白」重试。详见 `NARRATION.md`。
+- 场景旁白：当前运行版为 2026-12-23 按现有 45 条字幕与 214 秒节奏重配的 AI 纪录片男声（`narration-3m34s-deep.mp3`，云健声线，近似《伟大的卫国战争》解说风格，**非谢猛原声**）；原 FILE 定版 3:34 录音保留作回退。默认开启；`M` 或底部按钮开关。自动连播保持旁白连续，手动切场按该场起点对齐；自动播放被拦截时置 `narrationBlocked`，点「开旁白」重试。详见 `NARRATION.md`。
 - 本轮验证：2026-12-21 更新后 `npm run build` 通过（Vite 7，39 modules），`dist/` 含 `terrain/fabdem-core.bin`、`terrain/extent-*.bin`、`assets/m2.glb`、`assets/soldier-1935.glb`、`assets/naval/*.glb`，不含原始 FABDEM TIFF。较早版本做过 15 场景/23 步本机浏览器回归；最新模型改动后尚未重新做完整浏览器回归。
 
 详细逐项清单见 `PROJECT_STATUS.md`；不要只看本摘要。
@@ -57,7 +57,7 @@
 | 场景符号/路线/总览 | `src/cesium/battle-scene.js` |
 | FABDEM 地形 | `src/cesium/terrain.js`、`public/terrain/catalog.json`、`scripts/build_fabdem.py`、`scripts/build_extent.py`、`scripts/fabdem_style.py` |
 | 构建资源复制 | `vite.config.js`（显式递归复制，跳过原始 TIFF） |
-| 场景旁白 | `public/assets/audio/narration-3m34s.mp3`、`scenes.json` 的 `narration`、`battle-map.js` 旁白函数；说明见 `NARRATION.md` |
+| 场景旁白 | 当前 `public/assets/audio/narration-3m34s-deep.mp3`（旧版 `narration-3m34s.mp3` 保留）、`scenes.json` 的 `narration`、`battle-map.js` 旁白函数；说明见 `NARRATION.md` |
 | 服务器迁移/验收/回滚 | `SERVER_MIGRATION.md` |
 | 自动部署 | `.github/workflows/sync-and-deploy.yml` |
 

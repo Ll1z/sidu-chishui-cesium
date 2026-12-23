@@ -1,8 +1,8 @@
 {
   "narration": {
-    "src": "assets/audio/narration-3m34s.mp3",
-    "title": "定版旁白（3分34秒）",
-    "source": "FILE/配音_3分34秒.mp3",
+    "src": "assets/audio/narration-3m34s-deep.mp3",
+    "title": "纪录片男声旁白（3分34秒）",
+    "source": "AI 合成：云健声线，近似《伟大的卫国战争》解说风格（非谢猛原声）",
     "duration": 214000,
     "enabledByDefault": true,
     "volume": 0.9
